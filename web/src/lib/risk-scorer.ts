@@ -116,12 +116,80 @@ export function scoreFunctionCode(
   };
 }
 
+function inferDefaultsForFunction(
+  fullCode: string,
+  fnName: string,
+  rawParams: string,
+  returnType: string
+): { defaultArgs: string; defaultExpected: string } {
+  const boundaryMatch = fullCode.match(/(?:>=|<=|===|!==|>|<)\s*(\d+(?:\.\d+)?)/g);
+  const nonZeroBoundaries = (boundaryMatch || [])
+    .map((s) => Number(s.replace(/^[><=!]+/, '').trim()))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const primaryBoundary = nonZeroBoundaries[0] ?? 100;
+
+  const rawParamList = rawParams
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  let firstNumAssigned = false;
+  const inferredArgs: unknown[] = rawParamList.map((raw) => {
+    const [namePart, typePart = ''] = raw.split(':');
+    const lower = namePart.trim().toLowerCase();
+    const lowerType = typePart.trim().toLowerCase();
+    if (lowerType.includes('boolean') || lower.includes('is') || lower.includes('has') || lower.includes('enabled') || lower.includes('flag')) {
+      return false;
+    }
+    if (lowerType.includes('string')) {
+      return 'test';
+    }
+    if (lowerType.includes('number') || lower.includes('total') || lower.includes('age') || lower.includes('count') || lower.includes('limit') || lower.includes('amount') || lower.includes('qty')) {
+      if (!firstNumAssigned) {
+        firstNumAssigned = true;
+        return primaryBoundary;
+      }
+      return nonZeroBoundaries.length === 0 ? primaryBoundary : 2;
+    }
+    return 'test';
+  });
+
+  const defaultArgs =
+    inferredArgs.length > 0
+      ? inferredArgs.map((v) => JSON.stringify(v)).join(', ')
+      : '100, false';
+
+  let computedExpected: string | null = null;
+  try {
+    const cleanCode = stripBasicTsTypes(fullCode);
+    const runner = new Function(`${cleanCode}\nreturn typeof ${fnName} === 'function' ? ${fnName} : null;`)();
+    if (typeof runner === 'function') {
+      const res = runner(...inferredArgs);
+      if (typeof res === 'number' && Number.isFinite(res)) {
+        computedExpected = Number.isInteger(res) ? String(res) : Number(res.toFixed(4)).toString();
+      } else if (typeof res === 'boolean') {
+        computedExpected = String(res);
+      } else if (typeof res === 'string') {
+        computedExpected = JSON.stringify(res);
+      }
+    }
+  } catch {
+    // Fallback to return-type heuristic below
+  }
+
+  return {
+    defaultArgs,
+    defaultExpected:
+      computedExpected ??
+      (returnType.includes('boolean') ? 'true' : returnType.includes('number') ? '90' : '"expected"'),
+  };
+}
+
 /**
  * Parses exported functions from a TypeScript source file client-side.
  */
 export function parseExportedFunctionsFromSource(sourceCode: string): FunctionRiskResult[] {
   const results: FunctionRiskResult[] = [];
-  const lines = sourceCode.split(/\r?\n/);
 
   // Match: export function name(args): returnType {
   const fnRegex = /export\s+(?:async\s+)?function\s+([a-zA-Z0-9_$]+)\s*\(([^)]*)\)(?:\s*:\s*([^{]+))?\s*\{/g;
@@ -160,67 +228,9 @@ export function parseExportedFunctionsFromSource(sourceCode: string): FunctionRi
     const signature = `${fnName}(${rawParams.trim()}): ${returnType}`;
     const scored = scoreFunctionCode(fullCode, fnName, signature);
     scored.parameters = paramNames;
-
-    // Estimate sensible boundary-aware default arguments based on parameter types and body literals
-    const boundaryMatch = fullCode.match(/(?:>=|<=|===|!==|>|<)\s*(\d+(?:\.\d+)?)/g);
-    const nonZeroBoundaries = (boundaryMatch || [])
-      .map((s) => Number(s.replace(/^[><=!]+/, '').trim()))
-      .filter((n) => Number.isFinite(n) && n > 0);
-    const primaryBoundary = nonZeroBoundaries[0] ?? 100;
-
-    const rawParamList = rawParams
-      .split(',')
-      .map((p) => p.trim())
-      .filter(Boolean);
-
-    let firstNumAssigned = false;
-    const inferredArgs: unknown[] = rawParamList.map((raw) => {
-      const [namePart, typePart = ''] = raw.split(':');
-      const lower = namePart.trim().toLowerCase();
-      const lowerType = typePart.trim().toLowerCase();
-      if (lowerType.includes('boolean') || lower.includes('is') || lower.includes('has') || lower.includes('enabled') || lower.includes('flag')) {
-        return false;
-      }
-      if (lowerType.includes('string')) {
-        return 'test';
-      }
-      if (lowerType.includes('number') || lower.includes('total') || lower.includes('age') || lower.includes('count') || lower.includes('limit') || lower.includes('amount') || lower.includes('qty')) {
-        if (!firstNumAssigned) {
-          firstNumAssigned = true;
-          return primaryBoundary;
-        }
-        return nonZeroBoundaries.length === 0 ? primaryBoundary : 2;
-      }
-      return 'test';
-    });
-
-    const defaultArgs =
-      inferredArgs.length > 0
-        ? inferredArgs.map((v) => JSON.stringify(v)).join(', ')
-        : '100, false';
-
-    let computedExpected: string | null = null;
-    try {
-      const cleanCode = stripBasicTsTypes(fullCode);
-      const runner = new Function(`${cleanCode}\nreturn typeof ${fnName} === 'function' ? ${fnName} : null;`)();
-      if (typeof runner === 'function') {
-        const res = runner(...inferredArgs);
-        if (typeof res === 'number' && Number.isFinite(res)) {
-          computedExpected = Number.isInteger(res) ? String(res) : Number(res.toFixed(4)).toString();
-        } else if (typeof res === 'boolean') {
-          computedExpected = String(res);
-        } else if (typeof res === 'string') {
-          computedExpected = JSON.stringify(res);
-        }
-      }
-    } catch {
-      // Fallback to return-type heuristic below
-    }
-
-    scored.defaultArgs = defaultArgs;
-    scored.defaultExpected =
-      computedExpected ??
-      (returnType.includes('boolean') ? 'true' : returnType.includes('number') ? '90' : '"expected"');
+    const defaults = inferDefaultsForFunction(fullCode, fnName, rawParams, returnType);
+    scored.defaultArgs = defaults.defaultArgs;
+    scored.defaultExpected = defaults.defaultExpected;
 
     results.push(scored);
   }
@@ -259,8 +269,9 @@ export function parseExportedFunctionsFromSource(sourceCode: string): FunctionRi
     const signature = `${fnName}(${rawParams.trim()}): ${returnType}`;
     const scored = scoreFunctionCode(fullCode, fnName, signature);
     scored.parameters = paramNames;
-    scored.defaultArgs = '100, false';
-    scored.defaultExpected = returnType.includes('boolean') ? 'true' : '90';
+    const defaults = inferDefaultsForFunction(fullCode, fnName, rawParams, returnType);
+    scored.defaultArgs = defaults.defaultArgs;
+    scored.defaultExpected = defaults.defaultExpected;
 
     results.push(scored);
   }

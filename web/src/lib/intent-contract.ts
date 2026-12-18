@@ -15,6 +15,7 @@ export interface ExecutedProbe {
   actualOutputJson: string;
   isFloatOutput: boolean;
   executionMs: number;
+  compileError?: string;
 }
 
 export type ContractVerdict = 'INTENDED' | 'DEFECT';
@@ -33,6 +34,23 @@ export interface ContractCompilationOptions {
   timestamp?: string;
 }
 
+function cleanTypedParams(rawParams: string): string {
+  return rawParams
+    .split(',')
+    .map((param) => {
+      const trimmed = param.trim();
+      if (!trimmed) return '';
+      const eqIdx = trimmed.indexOf('=');
+      const defaultPart = eqIdx >= 0 ? ` ${trimmed.slice(eqIdx).trim()}` : '';
+      const head = eqIdx >= 0 ? trimmed.slice(0, eqIdx).trim() : trimmed;
+      const colonIdx = head.indexOf(':');
+      const nameOnly = (colonIdx >= 0 ? head.slice(0, colonIdx) : head).replace(/\?$/, '').trim();
+      return `${nameOnly}${defaultPart}`;
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
 /**
  * Strips common TypeScript type annotations so pure functions can execute in the browser sandbox.
  */
@@ -42,21 +60,14 @@ export function stripBasicTsTypes(code: string): string {
   out = out.replace(
     /function(\s+[a-zA-Z0-9_$]+\s*)\(([\s\S]*?)\)\s*(?::\s*[^{=]+)?\s*\{/g,
     (_full, namePart: string, rawParams: string) => {
-      const cleanedParams = rawParams
-        .split(',')
-        .map((param) => {
-          const trimmed = param.trim();
-          if (!trimmed) return '';
-          const eqIdx = trimmed.indexOf('=');
-          const defaultPart = eqIdx >= 0 ? ` ${trimmed.slice(eqIdx).trim()}` : '';
-          const head = eqIdx >= 0 ? trimmed.slice(0, eqIdx).trim() : trimmed;
-          const colonIdx = head.indexOf(':');
-          const nameOnly = (colonIdx >= 0 ? head.slice(0, colonIdx) : head).replace(/\?$/, '').trim();
-          return `${nameOnly}${defaultPart}`;
-        })
-        .filter(Boolean)
-        .join(', ');
-      return `function${namePart}(${cleanedParams}) {`;
+      return `function${namePart}(${cleanTypedParams(rawParams)}) {`;
+    }
+  );
+  // Strip parameter & return type annotations on arrow function declarations
+  out = out.replace(
+    /\b(const|let|var)(\s+[a-zA-Z0-9_$]+\s*=\s*(?:async\s*)?)\(([\s\S]*?)\)\s*(?::\s*[^=>{]+)?\s*=>/g,
+    (_full, kw: string, mid: string, rawParams: string) => {
+      return `${kw}${mid}(${cleanTypedParams(rawParams)}) =>`;
     }
   );
   // Strip variable declaration type annotations: let x: number = 0 -> let x = 0
@@ -73,7 +84,9 @@ interface ClientParamSpec {
 
 function parseClientParamSpecs(code: string, functionName: string): ClientParamSpec[] {
   const escaped = functionName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = code.match(new RegExp(`function\\s+${escaped}\\s*\\(([\\s\\S]*?)\\)`));
+  const match =
+    code.match(new RegExp(`function\\s+${escaped}\\s*\\(([\\s\\S]*?)\\)`)) ||
+    code.match(new RegExp(`(?:const|let|var)\\s+${escaped}\\s*=\\s*(?:async\\s*)?\\(([\\s\\S]*?)\\)\\s*(?::[^=>]+)?=>`));
   if (!match) return [];
   return match[1]
     .split(',')
@@ -122,13 +135,17 @@ export function synthesizeClientProbes(
   functionName: string = 'calculateTierDiscount'
 ): ExecutedProbe[] {
   let fnRunner: ((...args: unknown[]) => unknown) | null = null;
+  let compileError: string | undefined;
   try {
     const cleanCode = stripBasicTsTypes(code);
     const wrappedCode = `${cleanCode}\nreturn typeof ${functionName} === 'function' ? ${functionName} : null;`;
     const fnBuilder = new Function(wrappedCode);
     fnRunner = fnBuilder();
-  } catch {
-    // Handled via fallback outputs when syntax requires full TS compilation
+    if (!fnRunner) {
+      compileError = `Function "${functionName}" not found in snippet.`;
+    }
+  } catch (err) {
+    compileError = err instanceof Error ? err.message : 'Unable to compile snippet in browser sandbox.';
   }
 
   let probeConfigs: {
@@ -252,9 +269,15 @@ export function synthesizeClientProbes(
     }
 
     const isFloat = typeof actualOutput === 'number' && !Number.isInteger(actualOutput);
+    const hasIeeeDrift =
+      isFloat &&
+      typeof actualOutput === 'number' &&
+      Math.abs(actualOutput - Number(actualOutput.toFixed(4))) > 0;
     const actualOutputJson =
       typeof actualOutput === 'number'
-        ? Number(actualOutput.toFixed(4)).toString()
+        ? hasIeeeDrift
+          ? String(actualOutput)
+          : Number(actualOutput.toFixed(4)).toString()
         : JSON.stringify(actualOutput);
 
     const isDynamicFloatProbe = functionName !== 'calculateTierDiscount' && cfg.id === 'PROBE-3' && isFloat;
@@ -270,6 +293,7 @@ export function synthesizeClientProbes(
       actualOutputJson,
       isFloatOutput: isFloat,
       executionMs,
+      compileError,
     };
   });
 }
@@ -338,11 +362,27 @@ function getDefectTodoLabel(category: ProbeCategory | string): string {
   }
 }
 
-function formatExpectAssertion(expected: unknown): string {
+function formatExpectAssertion(
+  expected: unknown,
+  actual?: unknown,
+  isDefect: boolean = false
+): string {
   if (typeof expected === 'number' && Number.isFinite(expected)) {
-    return Number.isInteger(expected)
-      ? `expect(result).toEqual(${expected});`
-      : `expect(result).toBeCloseTo(${expected}, 4);`;
+    if (Number.isInteger(expected)) {
+      return `expect(result).toEqual(${expected});`;
+    }
+    // If flagged as a defect due to exact IEEE-754 drift (e.g. 80.80000000000001 vs 80.8),
+    // toBeCloseTo(..., 4) would pass and cause it.fails(...) to fail in Vitest.
+    if (
+      isDefect &&
+      typeof actual === 'number' &&
+      Number.isFinite(actual) &&
+      actual !== expected &&
+      Math.abs(actual - expected) < 5e-5
+    ) {
+      return `expect(result).toEqual(${expected});`;
+    }
+    return `expect(result).toBeCloseTo(${expected}, 4);`;
   }
   return `expect(result).toEqual(${JSON.stringify(expected)});`;
 }
@@ -357,12 +397,9 @@ export function generateVitestRegressionSuite(options: ContractCompilationOption
   const importRelPath = `./${baseName}.js`;
 
   const lines: string[] = [
-    `// ====================================================================`,
-    `// Generated by GitSpar (v0.3.0) - Deterministic Intent Contract`,
-    `// Function:     ${functionName}`,
-    `// Source File:  ${sourceFilePath}`,
-    `// Verified At:  ${time}`,
-    `// ====================================================================`,
+    `// Generated by GitSpar - Deterministic Intent Contract`,
+    `// Function: ${functionName} (${sourceFilePath})`,
+    `// Verified: ${time}`,
     `import { describe, it, expect } from 'vitest';`,
     `import { ${functionName} } from '${importRelPath}';`,
     ``,
@@ -380,22 +417,22 @@ export function generateVitestRegressionSuite(options: ContractCompilationOption
         probe.isFloatOutput && typeof probe.actualOutput === 'number'
           ? Number(probe.actualOutput.toFixed(4))
           : probe.actualOutput;
-      lines.push(`  // Edge Case #${probeIndex} [${probe.categoryLabel}]: Confirmed by code owner`);
-      lines.push(`  it('contract #${probeIndex} [INTENDED]: ${note.replace(/'/g, "\\'")}', () => {`);
+      lines.push(`  // #${probeIndex} [${probe.categoryLabel}]`);
+      lines.push(`  it('${note.replace(/'/g, "\\'")}', () => {`);
       lines.push(`    const result = ${functionName}(...(${inputFormatted} as any));`);
-      lines.push(`    ${formatExpectAssertion(normalizedOutput)}`);
+      lines.push(`    ${formatExpectAssertion(normalizedOutput, probe.actualOutput, false)}`);
       lines.push(`  });`);
       lines.push(``);
     } else {
       const targetExpectation =
         expectedOutput !== undefined ? parseExpectedValue(expectedOutput) : 'CORRECTED_VALUE';
       const todoLabel = getDefectTodoLabel(probe.category);
-      lines.push(`  // Edge Case #${probeIndex} [${probe.categoryLabel}]: Flagged as AI defect`);
-      lines.push(`  it.fails('contract #${probeIndex} [DEFECT]: ${note.replace(/'/g, "\\'")} (${todoLabel})', () => {`);
-      lines.push(`    // Current implementation returned: ${probe.actualOutputJson}`);
-      lines.push(`    // Expected intended product rule: ${JSON.stringify(targetExpectation)}`);
+      lines.push(`  // #${probeIndex} [DEFECT] ${todoLabel}`);
+      lines.push(`  it.fails('${note.replace(/'/g, "\\'")}', () => {`);
+      lines.push(`    // Observed: ${probe.actualOutputJson}`);
+      lines.push(`    // Expected: ${JSON.stringify(targetExpectation)}`);
       lines.push(`    const result = ${functionName}(...(${inputFormatted} as any));`);
-      lines.push(`    ${formatExpectAssertion(targetExpectation)}`);
+      lines.push(`    ${formatExpectAssertion(targetExpectation, probe.actualOutput, true)}`);
       lines.push(`  });`);
       lines.push(``);
     }

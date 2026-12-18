@@ -259,7 +259,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx gitspar --ci --threshold 40`;
-    navigator.clipboard.writeText(yaml);
+    navigator.clipboard?.writeText(yaml).catch(() => {});
     setCopiedYaml(true);
     setTimeout(() => setCopiedYaml(false), 2000);
   };
@@ -423,7 +423,7 @@ jobs:
             No verified PR Intent Contracts yet.
           </h2>
           <p className="text-[14px] text-[#52525B] max-w-md mx-auto leading-relaxed">
-            Mock rows have been removed. Complete a 30-second verification run in the live demo to persist a real Deterministic PR Intent Contract here.
+            Complete a verification run in the live demo to record a Deterministic PR Intent Contract here.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
@@ -640,7 +640,7 @@ jobs:
             <div className="p-5 space-y-4">
               <p className="text-[13px] text-[#52525B]">
                 Add this workflow to{" "}
-                <code className="font-mono text-[12px] px-1 py-0.5 bg-[#F4F4F5] border border-[#E4E4E7] text-[#09090B]">
+                <code className="inline-code">
                   .github/workflows/gitspar-gate.yml
                 </code>{" "}
                 to block merges when high-risk functions lack a matching contract digest.
@@ -651,7 +651,7 @@ jobs:
                   onClick={copyCiYaml}
                   className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1 border border-[#27272A] bg-[#18181B] text-[#E4E4E7] text-[10px] rounded-[3px]"
                 >
-                  {copiedYaml ? <Check className="w-3 h-3 text-[#16A34A]" /> : <Copy className="w-3 h-3" />}
+                  {copiedYaml ? <Check className="w-3 h-3 text-[#FFFFFF]" /> : <Copy className="w-3 h-3" />}
                   {copiedYaml ? "Copied" : "Copy"}
                 </button>
                 <pre>{`name: GitSpar Intent Contract Gate

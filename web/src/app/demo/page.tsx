@@ -90,6 +90,7 @@ interface ServerResponse {
   activeFnName?: string;
   baselinePassed?: boolean;
   baselineOutput?: unknown;
+  actualOutput?: unknown;
   mutantKilled?: boolean;
   mutantActualOutput?: unknown;
   candidate?: {
@@ -301,7 +302,7 @@ export default function DemoPage() {
       } else {
         setApiError(
           `Baseline mismatch: unmodified code returned ${JSON.stringify(
-            data.baselineOutput
+            data.actualOutput ?? data.baselineOutput
           )} instead of ${expectedInput}.`
         );
       }
@@ -388,7 +389,11 @@ export default function DemoPage() {
           transferAnswer: trimmed,
         }),
       });
-      const data: ServerResponse = await res.json();
+      const data: ServerResponse & { error?: string } = await res.json();
+      if (!res.ok) {
+        setStepError(data.error || "Transfer verification failed.");
+        return;
+      }
       setServerData((prev) => ({ ...prev, ...data }));
 
       const rawGt = data.transferProbe?.groundTruth;
@@ -545,15 +550,26 @@ export default function DemoPage() {
 
   const handleSaveContract = async () => {
     const receiptId = `GS-${Math.floor(1000 + Math.random() * 9000)}`;
+    let diffSha256 = "";
+    try {
+      const encoded = new TextEncoder().encode(currentCode);
+      const digest = await crypto.subtle.digest("SHA-256", encoded);
+      diffSha256 = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    } catch {
+      diffSha256 = "unsigned-browser-session";
+    }
     const record = {
       id: receiptId,
       assessedFunction: activeFunctionName,
       filePath: activeSourceFilePath,
+      functionSignature: activeSignature,
+      codeSnippet: currentCode.split("\n"),
       mode: "intent_contract",
       riskScore: activeRiskScore,
       verifiedAt: new Date().toISOString(),
-      workingDiffSha256:
-        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      workingDiffSha256: diffSha256,
       signatureMode: "unsigned-sha256",
       verifiedEdgeCases: contractDecisions.map((d) => ({
         category: d.probe.category,
@@ -676,19 +692,15 @@ export default function DemoPage() {
             <button
               type="button"
               onClick={() => setShowScanner((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] text-[#09090B] rounded-[4px] transition-colors"
+              aria-expanded={showScanner}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium border rounded-[4px] transition-colors ${
+                showScanner
+                  ? "border-[#09090B] bg-[#F4F4F5] text-[#09090B]"
+                  : "border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] text-[#09090B]"
+              }`}
             >
-              {showScanner ? (
-                <>
-                  <X className="w-3.5 h-3.5 text-[#52525B]" />
-                  <span>Close</span>
-                </>
-              ) : (
-                <>
-                  <Search className="w-3.5 h-3.5 text-[#52525B]" />
-                  <span>Scan GitHub File</span>
-                </>
-              )}
+              <Search className="w-3.5 h-3.5 text-[#52525B]" />
+              <span>Scan GitHub File</span>
             </button>
           </div>
         </div>
@@ -831,12 +843,18 @@ export default function DemoPage() {
                 onChange={(e) => setCustomCode(e.target.value)}
                 className="w-full font-mono text-[12px] bg-[#09090B] text-[#E4E4E7] border border-[#27272A] rounded-[4px] p-3 focus:outline-none focus:border-[#52525B]"
               />
+              {contractProbes[0]?.compileError && (
+                <div className="flex items-center gap-2 text-[12px] font-mono text-[#09090B]">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0" />
+                  <span>{contractProbes[0].compileError}</span>
+                </div>
+              )}
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-8 items-start">
             {/* Left Column: 3 Edge-Case Probes as Clean Hairline Rows */}
-            <div className="space-y-4">
+            <div className="space-y-4 min-w-0">
               <div className="flex items-center justify-between">
                 <h2 className="text-[13px] font-medium text-[#09090B]">
                   Edge-case probes
@@ -852,7 +870,7 @@ export default function DemoPage() {
                   const isIntended = v.verdict === "INTENDED";
                   return (
                     <div key={probe.probeId} className="py-5 space-y-3">
-                      <div className="flex items-start justify-between gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
                             <span
@@ -1009,9 +1027,9 @@ export default function DemoPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(
-                      contractTab === "test" ? generatedTest : generatedMarkdown
-                    );
+                    navigator.clipboard
+                      ?.writeText(contractTab === "test" ? generatedTest : generatedMarkdown)
+                      .catch(() => {});
                     setCopiedOutput(true);
                     setTimeout(() => setCopiedOutput(false), 1800);
                   }}
@@ -1019,7 +1037,7 @@ export default function DemoPage() {
                 >
                   {copiedOutput ? (
                     <>
-                      <Check className="w-3 h-3 text-[#16A34A]" />
+                      <Check className="w-3 h-3 text-[#FFFFFF]" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -1031,7 +1049,7 @@ export default function DemoPage() {
                 </button>
               </div>
 
-              <pre className="p-4 font-mono text-[11.5px] leading-[1.65] text-[#E4E4E7] overflow-x-auto max-h-[540px] code-scroll">
+              <pre className="p-4 font-mono text-[11px] leading-[1.65] text-[#E4E4E7] overflow-x-auto max-h-[540px] code-scroll">
                 <code>{contractTab === "test" ? generatedTest : generatedMarkdown}</code>
               </pre>
             </div>
@@ -1211,7 +1229,7 @@ export default function DemoPage() {
                         onClick={() => setSelectedLine(lineNum)}
                         className={`w-full text-left flex items-center gap-4 px-4 py-1.5 transition-colors ${
                           active
-                            ? "bg-[#18181B] text-[#FFFFFF] border-l-2 border-[#DC2626]"
+                            ? "bg-[#18181B] text-[#FFFFFF] border-l-2 border-[#FFFFFF]"
                             : "text-[#E4E4E7] hover:bg-[#111113] border-l-2 border-transparent"
                         }`}
                       >
@@ -1369,13 +1387,13 @@ export default function DemoPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(contractSummaryMarkdown);
+                      navigator.clipboard?.writeText(contractSummaryMarkdown).catch(() => {});
                       setCopiedContract(true);
                       setTimeout(() => setCopiedContract(false), 1800);
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[12px] font-medium text-[#09090B] hover:border-[#A1A1AA] rounded-[4px]"
                   >
-                    {copiedContract ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedContract ? <Check className="w-3.5 h-3.5 text-[#09090B]" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedContract ? "Copied" : "Copy"}
                   </button>
                   <button

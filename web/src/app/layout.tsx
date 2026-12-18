@@ -38,7 +38,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#09090B] antialiased selection:bg-[#18181B] selection:text-[#FFFFFF]">
         <Navbar />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 min-w-0 w-full">{children}</main>
         <Footer />
       </body>
     </html>

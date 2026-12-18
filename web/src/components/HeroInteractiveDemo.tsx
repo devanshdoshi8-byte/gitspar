@@ -13,20 +13,21 @@ export function HeroInteractiveDemo() {
 import { calculateTierDiscount } from './checkoutDiscount.js';
 
 describe('Intent Contract: calculateTierDiscount()', () => {
-  it.fails('contract #3 [DEFECT]: round student payout (TODO: fix floating-point rounding)', () => {
+  // TODO: fix floating-point rounding
+  it.fails('contract #3 [DEFECT]: round payout', () => {
     // Observed: 80.80000000000001
     // Expected: 80.8
-    const result = calculateTierDiscount(...([101, true] as any));
-    expect(result).toBeCloseTo(80.8, 4);
+    const result = calculateTierDiscount(101, true);
+    expect(result).toEqual(80.8);
   });
 });`
       : `import { describe, it, expect } from 'vitest';
 import { calculateTierDiscount } from './checkoutDiscount.js';
 
 describe('Intent Contract: calculateTierDiscount()', () => {
-  it('contract #3 [INTENDED]: allow raw IEEE-754 float at [101, true]', () => {
+  it('contract #3 [INTENDED]: allow float drift', () => {
     // Observed: 80.80000000000001
-    const result = calculateTierDiscount(...([101, true] as any));
+    const result = calculateTierDiscount(101, true);
     expect(result).toBeCloseTo(80.8, 4);
   });
 });`;
@@ -112,7 +113,7 @@ describe('Intent Contract: calculateTierDiscount()', () => {
           </span>
         </div>
 
-        <pre className="p-4 sm:p-5 font-mono text-[11.5px] leading-[1.65] text-[#E4E4E7] overflow-x-auto code-scroll flex-1">
+        <pre className="p-4 sm:p-5 font-mono text-[11px] leading-[1.65] text-[#E4E4E7] overflow-x-auto code-scroll flex-1">
           <code>{testSnippet}</code>
         </pre>
       </div>

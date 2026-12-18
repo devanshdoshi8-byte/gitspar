@@ -24,12 +24,12 @@ export default function LandingPage() {
   return (
     <div className="bg-[#FAFAFA] text-[#09090B]">
       {/* Hero Section */}
-      <section className="max-w-5xl mx-auto px-6 py-16 sm:py-24 space-y-12">
-        <div className="max-w-2xl space-y-6">
-          <h1 className="font-sans font-semibold text-[40px] sm:text-[52px] leading-[1.06] tracking-[-0.03em] text-[#09090B]">
+      <section className="max-w-5xl mx-auto px-6 py-12 sm:py-16 space-y-10">
+        <div className="max-w-3xl space-y-5">
+          <h1 className="font-sans font-semibold text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.03em] text-[#09090B]">
             Verify AI code before it merges.
           </h1>
-          <p className="text-[17px] leading-[1.6] text-[#52525B] max-w-[48ch]">
+          <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#52525B] max-w-[50ch]">
             Probe high-risk AI-written functions, confirm edge-case intent in 25 seconds, and lock Vitest regression tests.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">

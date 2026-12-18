@@ -21,7 +21,7 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText("npx gitspar");
+    navigator.clipboard?.writeText("npx gitspar").catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -81,7 +81,7 @@ export function Navbar() {
           <span className="text-[#52525B] select-none">$</span>
           <span>npx gitspar</span>
           {copied ? (
-            <Check className="w-3.5 h-3.5 text-[#16A34A]" />
+            <Check className="w-3.5 h-3.5 text-[#09090B]" />
           ) : (
             <Copy className="w-3.5 h-3.5 text-[#52525B]" />
           )}
@@ -134,7 +134,7 @@ export function Navbar() {
               npx gitspar
             </span>
             {copied ? (
-              <Check className="w-3.5 h-3.5 text-[#16A34A]" />
+              <Check className="w-3.5 h-3.5 text-[#09090B]" />
             ) : (
               <Copy className="w-3.5 h-3.5 text-[#52525B]" />
             )}

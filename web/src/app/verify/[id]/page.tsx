@@ -222,7 +222,7 @@ export default function VerifyCleanRoomPage({
   };
 
   return (
-    <div className="max-w-[920px] mx-auto px-5 sm:px-8 py-10 space-y-6">
+    <div className="max-w-5xl mx-auto px-6 py-12 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E4E4E7]">
         <div className="space-y-1">
@@ -289,7 +289,7 @@ export default function VerifyCleanRoomPage({
                     onClick={() => setSelectedLine(lineNum)}
                     className={`w-full text-left flex items-center gap-4 px-4 py-1.5 transition-colors ${
                         active
-                          ? "bg-[#18181B] text-[#FFFFFF] border-l-2 border-[#DC2626]"
+                          ? "bg-[#18181B] text-[#FFFFFF] border-l-2 border-[#FFFFFF]"
                           : "text-[#E4E4E7] hover:bg-[#111113] border-l-2 border-transparent"
                     }`}
                   >
