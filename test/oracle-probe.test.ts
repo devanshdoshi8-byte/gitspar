@@ -13,6 +13,7 @@ import {
   generateVitestRegressionSuite,
   generatePrContractMarkdown,
   compileAndSaveContract,
+  parseExpectedValue,
   HumanVerdictDecision,
 } from '../src/contract-compiler.js';
 
@@ -119,6 +120,101 @@ describe('Executable Intent Contracts & JiT-Oracle Engine', () => {
     expect(testContent).toContain("it('contract #1 [INTENDED]: Tier discount starts at exactly 100'");
     expect(testContent).toContain("expect(result).toEqual(90);");
     expect(testContent).toContain("it.fails('contract #2 [DEFECT]: Penny rounding defect");
+    expect(testContent).toContain('(TODO: fix floating-point rounding)');
+    expect(testContent).toContain('expect(result).toBeCloseTo(80.8, 4);');
+  });
+
+  it('coerces numeric, boolean, null, and JSON string expectations accurately', () => {
+    expect(parseExpectedValue('80.80')).toBe(80.8);
+    expect(parseExpectedValue(' 100 ')).toBe(100);
+    expect(parseExpectedValue('0')).toBe(0);
+    expect(parseExpectedValue('')).toBe('');
+    expect(parseExpectedValue('   ')).toBe('   ');
+    expect(parseExpectedValue('true')).toBe(true);
+    expect(parseExpectedValue('false')).toBe(false);
+    expect(parseExpectedValue('null')).toBeNull();
+    expect(parseExpectedValue('NaN')).toBe('NaN');
+    expect(parseExpectedValue('Infinity')).toBe('Infinity');
+    expect(parseExpectedValue('invalid')).toBe('invalid');
+    expect(parseExpectedValue('[1, 2]')).toEqual([1, 2]);
+    expect(parseExpectedValue('{"ok":true}')).toEqual({ ok: true });
+
+    const mockProbes: ExecutedProbe[] = [
+      {
+        probeId: 'PROBE-1',
+        category: 'floating_point_precision',
+        categoryLabel: 'Floating-Point Precision',
+        description: 'float defect',
+        inputArgs: [101, true],
+        inputArgsJson: '[101, true]',
+        actualOutput: 80.80000000000001,
+        actualOutputJson: '80.80000000000001',
+        isFloatOutput: true,
+        executionMs: 0.5,
+      },
+      {
+        probeId: 'PROBE-2',
+        category: 'zero_empty_nullish',
+        categoryLabel: 'Zero / Empty Baseline Guard',
+        description: 'zero guard defect',
+        inputArgs: [0, false],
+        inputArgsJson: '[0, false]',
+        actualOutput: -1,
+        actualOutputJson: '-1',
+        isFloatOutput: false,
+        executionMs: 0.4,
+      },
+      {
+        probeId: 'PROBE-3',
+        category: 'boundary_threshold',
+        categoryLabel: 'Exact Boundary Threshold',
+        description: 'string fallback defect',
+        inputArgs: [100, false],
+        inputArgsJson: '[100, false]',
+        actualOutput: 'ERR',
+        actualOutputJson: '"ERR"',
+        isFloatOutput: false,
+        executionMs: 0.3,
+      },
+    ];
+
+    const suite = generateVitestRegressionSuite({
+      functionName: 'calculateTierDiscount',
+      sourceFilePath: 'examples/checkoutDiscount.ts',
+      decisions: [
+        { probe: mockProbes[0], verdict: 'DEFECT', expectedOutput: '80.80', intentNote: 'Round to cents' },
+        { probe: mockProbes[1], verdict: 'DEFECT', expectedOutput: '100', intentNote: 'Minimum fee' },
+        { probe: mockProbes[2], verdict: 'DEFECT', expectedOutput: 'OK', intentNote: 'Status text' },
+      ],
+    });
+
+    expect(suite).toContain("import { calculateTierDiscount } from './checkoutDiscount.js';");
+    expect(suite).toContain('expect(result).toBeCloseTo(80.8, 4);');
+    expect(suite).not.toContain('expect(result).toEqual("80.80");');
+    expect(suite).toContain('(TODO: fix floating-point rounding)');
+    expect(suite).toContain('expect(result).toEqual(100);');
+    expect(suite).toContain('(TODO: fix zero/empty guard)');
+    expect(suite).toContain('expect(result).toEqual("OK");');
+    expect(suite).toContain('(TODO: fix boundary threshold)');
+
+    const markdown = generatePrContractMarkdown({
+      functionName: 'calculateTierDiscount',
+      sourceFilePath: 'examples/checkoutDiscount.ts',
+      decisions: [
+        { probe: mockProbes[0], verdict: 'DEFECT', expectedOutput: '80.80', intentNote: 'Round to cents' },
+      ],
+    });
+    expect(markdown).toContain('Locked in `checkoutDiscount.spar.test.ts`');
+    expect(markdown).not.toContain('<filename>');
+    expect(markdown).toContain('Expected `80.8`');
+  });
+
+  it('probes examples/riskScore.ts cleanly', async () => {
+    const riskScorePath = resolve(process.cwd(), 'examples/riskScore.ts');
+    const result = await probeHighRiskFunction(riskScorePath, 'calculateTriageRiskScore');
+    expect(result.functionName).toBe('calculateTriageRiskScore');
+    expect(result.probes.length).toBeGreaterThanOrEqual(1);
+    expect(result.boundaryLiterals.length).toBeGreaterThan(0);
   });
 
   it('generates Markdown PR Contract table matching specification', () => {
@@ -154,6 +250,8 @@ describe('Executable Intent Contracts & JiT-Oracle Engine', () => {
     expect(markdown).toContain('✅ **INTENDED**');
     expect(markdown).toContain('`[100,false]`');
     expect(markdown).toContain('Volume discount tier begins at 100');
+    expect(markdown).toContain('Locked in `checkoutDiscount.spar.test.ts`');
+    expect(markdown).not.toContain('<filename>');
   });
 
   it('compileAndSaveContract writes .spar.test.ts to disk and verifies output', () => {

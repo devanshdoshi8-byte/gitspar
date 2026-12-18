@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { resolve, relative, dirname, basename } from 'node:path';
-import { ExecutedProbe } from './oracle-probe.js';
+import { ExecutedProbe, ProbeCategory } from './oracle-probe.js';
 
 export type ContractVerdict = 'INTENDED' | 'DEFECT';
 
@@ -31,6 +31,75 @@ export interface CompiledContractResult {
 }
 
 /**
+ * Coerces string-encoded numeric, boolean, null, or JSON expectations into typed values.
+ */
+export function parseExpectedValue(value: unknown): unknown {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return value;
+  }
+  if (trimmed === 'true') {
+    return true;
+  }
+  if (trimmed === 'false') {
+    return false;
+  }
+  if (trimmed === 'null') {
+    return null;
+  }
+
+  const asNumber = Number(trimmed);
+  if (Number.isFinite(asNumber)) {
+    return asNumber;
+  }
+
+  if (
+    (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+    (trimmed.startsWith('[') && trimmed.endsWith(']'))
+  ) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      return value;
+    }
+  }
+
+  return value;
+}
+
+function getSourceBaseName(sourceFilePath: string): string {
+  return basename(sourceFilePath).replace(/\.(?:[cm]?tsx?|[cm]?jsx?)$/, '') || 'module';
+}
+
+function getDefectTodoLabel(category: ProbeCategory | string): string {
+  switch (category) {
+    case 'floating_point_precision':
+      return 'TODO: fix floating-point rounding';
+    case 'zero_empty_nullish':
+      return 'TODO: fix zero/empty guard';
+    case 'boundary_threshold':
+      return 'TODO: fix boundary threshold';
+    case 'concurrency_async':
+      return 'TODO: fix concurrency/async handling';
+    default:
+      return `TODO: fix ${String(category).replace(/_/g, ' ')}`;
+  }
+}
+
+function formatExpectAssertion(expected: unknown): string {
+  if (typeof expected === 'number' && Number.isFinite(expected)) {
+    return Number.isInteger(expected)
+      ? `expect(result).toEqual(${expected});`
+      : `expect(result).toBeCloseTo(${expected}, 4);`;
+  }
+  return `expect(result).toEqual(${JSON.stringify(expected)});`;
+}
+
+/**
  * Generates the content of the Vitest regression test suite (<filename>.spar.test.ts).
  */
 export function generateVitestRegressionSuite(options: ContractCompilationOptions): string {
@@ -39,7 +108,7 @@ export function generateVitestRegressionSuite(options: ContractCompilationOption
 
   // Compute import path relative to the test file
   // Test file will typically be created adjacent to source file: <dir>/<name>.spar.test.ts
-  const baseName = basename(sourceFilePath).replace(/\.tsx?$/, '');
+  const baseName = getSourceBaseName(sourceFilePath);
   const importRelPath = `./${baseName}.js`;
 
   const lines: string[] = [
@@ -66,25 +135,22 @@ export function generateVitestRegressionSuite(options: ContractCompilationOption
       lines.push(`  // Input: ${inputFormatted} -> Output: ${probe.actualOutputJson}`);
       lines.push(`  it('contract #${probeIndex} [INTENDED]: ${note.replace(/'/g, "\\'")}', () => {`);
 
-      if (probe.isFloatOutput && typeof probe.actualOutput === 'number') {
-        lines.push(`    const result = ${functionName}(...(${inputFormatted} as any));`);
-        lines.push(`    expect(result).toBeCloseTo(${probe.actualOutput}, 4);`);
-      } else {
-        lines.push(`    const result = ${functionName}(...(${inputFormatted} as any));`);
-        lines.push(`    expect(result).toEqual(${JSON.stringify(probe.actualOutput)});`);
-      }
+      lines.push(`    const result = ${functionName}(...(${inputFormatted} as any));`);
+      lines.push(`    ${formatExpectAssertion(probe.actualOutput)}`);
       lines.push(`  });`);
       lines.push(``);
     } else {
       // DEFECT
-      const targetExpectation = expectedOutput !== undefined ? expectedOutput : 'CORRECTED_EXPECTATION';
+      const targetExpectation =
+        expectedOutput !== undefined ? parseExpectedValue(expectedOutput) : 'CORRECTED_EXPECTATION';
+      const todoLabel = getDefectTodoLabel(probe.category);
       lines.push(`  // Edge Case ${probeIndex} [${probe.categoryLabel}]: Owner flagged AI DEFECT`);
       lines.push(`  // Observed: ${probe.actualOutputJson} | Expected: ${JSON.stringify(targetExpectation)}`);
-      lines.push(`  it.fails('contract #${probeIndex} [DEFECT]: ${note.replace(/'/g, "\\'")} (TODO: fix boundary)', () => {`);
+      lines.push(`  it.fails('contract #${probeIndex} [DEFECT]: ${note.replace(/'/g, "\\'")} (${todoLabel})', () => {`);
       lines.push(`    // Current implementation returned: ${probe.actualOutputJson}`);
       lines.push(`    // Required product rule:   ${JSON.stringify(targetExpectation)}`);
       lines.push(`    const result = ${functionName}(...(${inputFormatted} as any));`);
-      lines.push(`    expect(result).toEqual(${JSON.stringify(targetExpectation)});`);
+      lines.push(`    ${formatExpectAssertion(targetExpectation)}`);
       lines.push(`  });`);
       lines.push(``);
     }
@@ -100,8 +166,9 @@ export function generateVitestRegressionSuite(options: ContractCompilationOption
  * Generates a clean, compact Markdown PR Contract table ready to paste into GitHub PR descriptions.
  */
 export function generatePrContractMarkdown(options: ContractCompilationOptions): string {
-  const { functionName, decisions, timestamp } = options;
+  const { functionName, sourceFilePath, decisions, timestamp } = options;
   const time = timestamp || new Date().toISOString();
+  const baseName = getSourceBaseName(sourceFilePath);
 
   const lines: string[] = [
     `### 🛡️ GitSpar Verified Intent Contract (\`${functionName}\`)`,
@@ -117,9 +184,10 @@ export function generatePrContractMarkdown(options: ContractCompilationOptions):
     const inputCell = `\`${JSON.stringify(probe.inputArgs)}\``;
     const outputCell = `\`${probe.actualOutputJson}\``;
     const verdictBadge = verdict === 'INTENDED' ? '✅ **INTENDED**' : '⚠️ **DEFECT**';
+    const parsedExpected = parseExpectedValue(expectedOutput);
     const noteCell =
       verdict === 'DEFECT'
-        ? `*Defect caught.* Expected \`${JSON.stringify(expectedOutput)}\` (${intentNote || 'fix required'})`
+        ? `*Defect caught.* Expected \`${JSON.stringify(parsedExpected)}\` (${intentNote || 'fix required'})`
         : intentNote || probe.description;
 
     lines.push(
@@ -128,7 +196,7 @@ export function generatePrContractMarkdown(options: ContractCompilationOptions):
   }
 
   lines.push(``);
-  lines.push(`*Generated by GitSpar JiT-Oracle at ${time} — Locked in \`<filename>.spar.test.ts\`*`);
+  lines.push(`*Generated by GitSpar JiT-Oracle at ${time} — Locked in \`${baseName}.spar.test.ts\`*`);
 
   return lines.join('\n');
 }
@@ -143,7 +211,7 @@ export function compileAndSaveContract(
   const { sourceFilePath, decisions } = options;
   const absSource = resolve(cwd, sourceFilePath);
   const dir = dirname(absSource);
-  const baseName = basename(absSource).replace(/\.tsx?$/, '');
+  const baseName = getSourceBaseName(absSource);
   const testFilePath = resolve(dir, `${baseName}.spar.test.ts`);
 
   const testFileContent = generateVitestRegressionSuite(options);
