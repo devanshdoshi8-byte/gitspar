@@ -23,7 +23,7 @@ export function InlineCodeText({ text, codeClassName }: InlineCodeTextProps) {
               key={idx}
               className={
                 codeClassName ||
-                "font-mono text-[0.875em] px-1.5 py-0.5 bg-[#F4F4F5] text-[#0A0A0A] border border-[#E4E4E7] rounded-[3px]"
+                "font-mono text-[0.875em] px-1.5 py-0.5 bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7] rounded-[3px]"
               }
             >
               {content}

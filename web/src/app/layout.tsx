@@ -4,16 +4,15 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "GitSpar | Deterministic Intent Contracts for AI-Written Code",
+  title: "GitSpar | Verify AI code before it merges",
   description:
-    "Verify high-risk AI-written TypeScript functions with edge-case probes, human intent checks, compiled Vitest regression tests, and Lean 4 formal contracts.",
+    "Probe high-risk AI-written functions, confirm edge-case intent in 25 seconds, and lock Vitest regression tests.",
   keywords: [
     "gitspar",
     "ai code verification",
     "mutation testing",
     "intent contract",
     "vitest",
-    "lean 4",
     "pull request check",
   ],
 };
@@ -24,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -33,11 +32,11 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#0A0A0A] antialiased selection:bg-[#0A0A0A] selection:text-[#FFFFFF]">
+      <body className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#09090B] antialiased selection:bg-[#18181B] selection:text-[#FFFFFF]">
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />

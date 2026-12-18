@@ -10,7 +10,6 @@ import {
   ArrowUpRight,
   Trash2,
   X,
-  AlertTriangle,
 } from "lucide-react";
 
 export interface IntentContractRecord {
@@ -283,21 +282,19 @@ jobs:
   const contractCount = records.filter((r) => r.mode === "intent_contract").length;
 
   return (
-    <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-10 sm:py-12 space-y-8">
+    <div className="max-w-5xl mx-auto px-6 py-12 space-y-8">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#E4E4E7]">
         <div className="space-y-2 max-w-2xl">
-          <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
-            [ DETERMINISTIC PR INTENT CONTRACTS ]
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
+            Deterministic PR Intent Contracts
           </div>
-          <h1 className="font-sans font-semibold text-[30px] sm:text-[36px] tracking-[-0.03em] leading-[1.1] text-[#0A0A0A]">
+          <h1 className="font-sans font-semibold text-[30px] sm:text-[34px] tracking-[-0.03em] leading-[1.1] text-[#09090B]">
             Verified Contract Ledger
           </h1>
           <p className="text-[14px] leading-[1.6] text-[#52525B]">
             Displays only real contracts produced in this session via{" "}
-            <code className="font-mono text-[12px] px-1.5 py-0.5 bg-[#FFFFFF] border border-[#E4E4E7] text-[#0A0A0A]">
-              /api/spar
-            </code>{" "}
+            <code className="inline-code">/api/spar</code>{" "}
             and local browser storage. Unsigned SHA-256 digests are labeled honestly as Deterministic PR Intent Contracts, not cryptographic certificates.
           </p>
         </div>
@@ -306,7 +303,7 @@ jobs:
           <button
             type="button"
             onClick={() => setShowCiModal(true)}
-            className="px-3.5 py-2 text-[13px] font-medium text-[#0A0A0A] border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] rounded-[4px] transition-colors"
+            className="px-3.5 py-2 text-[13px] font-medium text-[#09090B] border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] rounded-[4px] transition-colors"
           >
             CI Gate YAML
           </button>
@@ -314,14 +311,14 @@ jobs:
             type="button"
             onClick={handleExportJson}
             disabled={records.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0A0A0A] border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] disabled:opacity-40 rounded-[4px] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#09090B] border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] disabled:opacity-40 rounded-[4px] transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             Export JSON
           </button>
           <Link
             href="/demo"
-            className="px-4 py-2 text-[13px] font-medium text-[#FFFFFF] bg-[#0A0A0A] hover:bg-[#27272A] rounded-[4px] transition-colors"
+            className="px-4 py-2 text-[13px] font-medium text-[#FFFFFF] bg-[#18181B] hover:bg-[#27272A] rounded-[4px] transition-colors"
           >
             Run New Verification
           </Link>
@@ -334,7 +331,7 @@ jobs:
           <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
             Persisted Contracts
           </div>
-          <div className="mt-2 font-mono text-[28px] font-semibold text-[#0A0A0A] tabular-nums">
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#09090B] tabular-nums">
             {records.length}
           </div>
         </div>
@@ -342,7 +339,7 @@ jobs:
           <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
             Mutation Drills
           </div>
-          <div className="mt-2 font-mono text-[28px] font-semibold text-[#059669] tabular-nums">
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#09090B] tabular-nums">
             {drillCount}
           </div>
         </div>
@@ -350,7 +347,7 @@ jobs:
           <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
             Intent Contracts
           </div>
-          <div className="mt-2 font-mono text-[28px] font-semibold text-[#0A0A0A] tabular-nums">
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#09090B] tabular-nums">
             {contractCount}
           </div>
         </div>
@@ -358,7 +355,7 @@ jobs:
           <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
             Locked Edge Cases
           </div>
-          <div className="mt-2 font-mono text-[28px] font-semibold text-[#0A0A0A] tabular-nums">
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#09090B] tabular-nums">
             {totalEdges}
           </div>
         </div>
@@ -378,8 +375,8 @@ jobs:
               onClick={() => setFilterMode(tab.key as "all" | "mutation_drill" | "intent_contract")}
               className={`px-3 py-1 text-[12px] font-medium rounded-[3px] transition-colors ${
                 filterMode === tab.key
-                  ? "bg-[#0A0A0A] text-[#FFFFFF]"
-                  : "text-[#52525B] hover:text-[#0A0A0A]"
+                  ? "bg-[#18181B] text-[#FFFFFF]"
+                  : "text-[#52525B] hover:text-[#09090B]"
               }`}
             >
               {tab.label}
@@ -395,14 +392,14 @@ jobs:
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter by ID, file, or function"
-              className="w-full pl-8 pr-3 py-1.5 text-[12px] bg-[#FFFFFF] border border-[#E4E4E7] text-[#0A0A0A] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#0A0A0A]"
+              className="w-full pl-8 pr-3 py-1.5 text-[12px] bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#09090B]"
             />
           </div>
           {records.length > 0 && (
             <button
               type="button"
               onClick={handleClearSession}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[12px] text-[#52525B] hover:text-[#DC2626] border border-[#E4E4E7] bg-[#FFFFFF] rounded-[4px] transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[12px] text-[#52525B] hover:text-[#09090B] border border-[#E4E4E7] bg-[#FFFFFF] rounded-[4px] transition-colors"
               title="Clear session contracts"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -422,7 +419,7 @@ jobs:
           <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
             [ 0 CONTRACTS IN THIS SESSION ]
           </div>
-          <h2 className="font-sans font-semibold text-[20px] tracking-[-0.02em] text-[#0A0A0A]">
+          <h2 className="font-sans font-semibold text-[20px] tracking-[-0.02em] text-[#09090B]">
             No verified PR Intent Contracts yet.
           </h2>
           <p className="text-[14px] text-[#52525B] max-w-md mx-auto leading-relaxed">
@@ -431,13 +428,13 @@ jobs:
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/demo"
-              className="px-4 py-2 text-[13px] font-medium bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] rounded-[4px] transition-colors"
+              className="px-4 py-2 text-[13px] font-medium bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] rounded-[4px] transition-colors"
             >
               Launch Live Demo
             </Link>
             <Link
               href="/verify/GS-8901"
-              className="px-4 py-2 text-[13px] font-medium bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#0A0A0A] border border-[#E4E4E7] rounded-[4px] transition-colors"
+              className="px-4 py-2 text-[13px] font-medium bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7] rounded-[4px] transition-colors"
             >
               Open GS-8901 Challenge
             </Link>
@@ -466,17 +463,18 @@ jobs:
                   }}
                   className="hover:bg-[#FAFAFA] cursor-pointer transition-colors"
                 >
-                  <td className="py-3 px-4 font-mono font-medium text-[#0A0A0A]">
+                  <td className="py-3 px-4 font-mono font-medium text-[#09090B]">
                     {rec.id}
                   </td>
                   <td className="py-3 px-4 font-mono text-[#52525B]">
                     {rec.modulePath}
                   </td>
-                  <td className="py-3 px-4 font-mono text-[#0A0A0A]">
+                  <td className="py-3 px-4 font-mono text-[#09090B]">
                     {rec.targetFunction}()
                   </td>
                   <td className="py-3 px-4">
-                    <span className="font-mono text-[11px] px-2 py-0.5 border border-[#059669]/30 bg-[#ECFDF5] text-[#059669]">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2 py-0.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[3px]">
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
                       {rec.mode === "intent_contract" ? "intent_contract" : "mutation_drill"}
                     </span>
                   </td>
@@ -494,14 +492,14 @@ jobs:
                           setSelected(rec);
                           setVerifyResult(null);
                         }}
-                        className="px-2.5 py-1 text-[11px] font-medium border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#0A0A0A] text-[#0A0A0A] rounded-[3px]"
+                        className="px-2.5 py-1 text-[11px] font-medium border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#09090B] text-[#09090B] rounded-[3px]"
                       >
                         Inspect
                       </button>
                       <Link
                         href={`/verify/${rec.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="p-1 text-[#52525B] hover:text-[#0A0A0A]"
+                        className="p-1 text-[#52525B] hover:text-[#09090B]"
                         aria-label={`Open ${rec.id}`}
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -522,21 +520,21 @@ jobs:
 
       {/* Inspector Modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A0A0A]/40">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#09090B]/40">
           <div className="w-full max-w-2xl border border-[#E4E4E7] bg-[#FFFFFF] rounded-[6px] overflow-hidden max-h-[90vh] flex flex-col">
             <div className="px-5 py-3.5 border-b border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-between gap-4">
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#52525B]">
                   Deterministic PR Intent Contract
                 </div>
-                <div className="font-mono text-[14px] font-semibold text-[#0A0A0A]">
+                <div className="font-mono text-[14px] font-semibold text-[#09090B]">
                   {selected.id} ({selected.targetFunction})
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="p-1 text-[#52525B] hover:text-[#0A0A0A]"
+                className="p-1 text-[#52525B] hover:text-[#09090B]"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
@@ -547,11 +545,11 @@ jobs:
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[12px]">
                 <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA]">
                   <div className="text-[10px] text-[#52525B]">MODULE</div>
-                  <div className="text-[#0A0A0A] mt-0.5 break-all">{selected.modulePath}</div>
+                  <div className="text-[#09090B] mt-0.5 break-all">{selected.modulePath}</div>
                 </div>
                 <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA]">
                   <div className="text-[10px] text-[#52525B]">SOURCE</div>
-                  <div className="text-[#0A0A0A] mt-0.5">
+                  <div className="text-[#09090B] mt-0.5">
                     {selected.source === "server" ? "/api/spar session store" : "local browser session"}
                   </div>
                 </div>
@@ -563,7 +561,7 @@ jobs:
                 </div>
                 <ul className="border border-[#E4E4E7] divide-y divide-[#E4E4E7]">
                   {selected.edgeCasesSummary.map((line, idx) => (
-                    <li key={idx} className="px-3.5 py-2.5 font-mono text-[11.5px] text-[#0A0A0A]">
+                    <li key={idx} className="px-3.5 py-2.5 font-mono text-[11.5px] text-[#09090B]">
                       {line}
                     </li>
                   ))}
@@ -573,13 +571,14 @@ jobs:
               <div className="bg-[#09090B] text-[#E4E4E7] p-4 rounded-[4px] font-mono text-[11px] space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[#A1A1AA]">
                   <span>TYPE: Deterministic PR Intent Contract (unsigned SHA-256)</span>
-                  <span className="text-[#059669]">
+                  <span className="inline-flex items-center gap-1.5 text-[#E4E4E7]">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
                     {selected.signatureMode === "ci-signed" ? "ci-signed" : "dev-local / digest"}
                   </span>
                 </div>
                 <div className="break-all">
                   <span className="text-[#71717A]">diff_sha256: </span>
-                  <span className="text-[#86EFAC]">
+                  <span className="text-[#E4E4E7]">
                     {selected.workingDiffSha256 || "not recorded"}
                   </span>
                 </div>
@@ -593,7 +592,7 @@ jobs:
                   type="button"
                   onClick={() => handleVerifyRecord(selected, false)}
                   disabled={verifyResult?.loading}
-                  className="px-3 py-1.5 text-[12px] font-medium bg-[#059669] hover:bg-[#047857] text-[#FFFFFF] rounded-[4px] disabled:opacity-50"
+                  className="px-3 py-1.5 text-[12px] font-medium bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] rounded-[4px] disabled:opacity-50"
                 >
                   Verify Digest Match
                 </button>
@@ -601,25 +600,19 @@ jobs:
                   type="button"
                   onClick={() => handleVerifyRecord(selected, true)}
                   disabled={verifyResult?.loading}
-                  className="px-3 py-1.5 text-[12px] font-medium border border-[#DC2626] text-[#DC2626] hover:bg-[#FEF2F2] rounded-[4px] disabled:opacity-50"
+                  className="px-3 py-1.5 text-[12px] font-medium border border-[#E4E4E7] text-[#09090B] hover:border-[#09090B] bg-[#FFFFFF] rounded-[4px] disabled:opacity-50"
                 >
                   Simulate 1-Byte Tamper
                 </button>
               </div>
 
               {verifyResult && !verifyResult.loading && (
-                <div
-                  className={`p-3 border text-[12px] flex items-start gap-2 ${
-                    verifyResult.valid
-                      ? "border-[#059669]/30 bg-[#ECFDF5] text-[#065F46]"
-                      : "border-[#DC2626]/30 bg-[#FEF2F2] text-[#991B1B]"
-                  }`}
-                >
-                  {verifyResult.valid ? (
-                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#059669]" />
-                  ) : (
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#DC2626]" />
-                  )}
+                <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA] text-[12px] text-[#09090B] flex items-center gap-2.5 rounded-[4px]">
+                  <span
+                    className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
+                      verifyResult.valid ? "bg-[#16A34A]" : "bg-[#DC2626]"
+                    }`}
+                  />
                   <span>{verifyResult.reason}</span>
                 </div>
               )}
@@ -630,16 +623,16 @@ jobs:
 
       {/* CI Gate Modal */}
       {showCiModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A0A0A]/40">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#09090B]/40">
           <div className="w-full max-w-2xl border border-[#E4E4E7] bg-[#FFFFFF] rounded-[6px] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-between">
-              <div className="font-sans font-semibold text-[14px] text-[#0A0A0A]">
+              <div className="font-sans font-semibold text-[14px] text-[#09090B]">
                 GitHub Actions Intent Contract Gate
               </div>
               <button
                 type="button"
                 onClick={() => setShowCiModal(false)}
-                className="p-1 text-[#52525B] hover:text-[#0A0A0A]"
+                className="p-1 text-[#52525B] hover:text-[#09090B]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -647,7 +640,7 @@ jobs:
             <div className="p-5 space-y-4">
               <p className="text-[13px] text-[#52525B]">
                 Add this workflow to{" "}
-                <code className="font-mono text-[12px] px-1 py-0.5 bg-[#F4F4F5] border border-[#E4E4E7] text-[#0A0A0A]">
+                <code className="font-mono text-[12px] px-1 py-0.5 bg-[#F4F4F5] border border-[#E4E4E7] text-[#09090B]">
                   .github/workflows/gitspar-gate.yml
                 </code>{" "}
                 to block merges when high-risk functions lack a matching contract digest.
@@ -658,7 +651,7 @@ jobs:
                   onClick={copyCiYaml}
                   className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1 border border-[#27272A] bg-[#18181B] text-[#E4E4E7] text-[10px] rounded-[3px]"
                 >
-                  {copiedYaml ? <Check className="w-3 h-3 text-[#059669]" /> : <Copy className="w-3 h-3" />}
+                  {copiedYaml ? <Check className="w-3 h-3 text-[#16A34A]" /> : <Copy className="w-3 h-3" />}
                   {copiedYaml ? "Copied" : "Copy"}
                 </button>
                 <pre>{`name: GitSpar Intent Contract Gate

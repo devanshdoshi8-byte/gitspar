@@ -3,16 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --bg-canvas: #fafafa;
   --bg-surface: #ffffff;
-  --text-ink: #0a0a0a;
+  --text-ink: #09090b;
   --text-muted: #52525b;
   --border-hairline: #e4e4e7;
+  --accent-primary: #18181b;
   --bg-obsidian: #09090b;
-  --accent-pass: #059669;
-  --accent-fail: #dc2626;
+  --border-obsidian: #27272a;
+  --status-pass: #16a34a;
+  --status-fail: #dc2626;
 }
 
 * {
@@ -27,7 +29,7 @@ html {
 body {
   background: var(--bg-canvas);
   color: var(--text-ink);
-  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -40,13 +42,25 @@ body {
 code,
 pre,
 .font-mono {
+  font-family: var(--font-mono);
   font-variant-ligatures: none;
+}
+
+/* Clean monochrome inline code inside light prose (never inside pre or dark blocks) */
+:not(pre) > code.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.1rem 0.35rem;
+  background: #f4f4f5;
+  color: #09090b;
+  border: 1px solid #e4e4e7;
+  border-radius: 3px;
 }
 
 /* Restrained scrollbar styling */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: #fafafa;

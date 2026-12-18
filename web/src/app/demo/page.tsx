@@ -8,7 +8,6 @@ import {
   Download,
   RotateCcw,
   ArrowRight,
-  AlertTriangle,
   Play,
   Search,
   X,
@@ -32,21 +31,21 @@ import { InlineCodeText } from "@/components/InlineCodeText";
 interface SamplePreset {
   name: string;
   file: string;
+  label: string;
   signature: string;
   defaultArgs: string;
   defaultExpected: string;
   code: string;
-  riskScore: number;
 }
 
 const PRESETS: SamplePreset[] = [
   {
     name: "calculateTierDiscount",
     file: "examples/checkoutDiscount.ts",
+    label: "checkoutDiscount.ts",
     signature: "calculateTierDiscount(orderTotal: number, isStudent: boolean): number",
     defaultArgs: "100, false",
     defaultExpected: "90",
-    riskScore: 75,
     code: `export function calculateTierDiscount(orderTotal: number, isStudent: boolean): number {
   if (orderTotal >= 100) {
     if (isStudent) {
@@ -60,10 +59,10 @@ const PRESETS: SamplePreset[] = [
   {
     name: "isSessionValid",
     file: "src/authSession.ts",
+    label: "authSession.ts",
     signature: "isSessionValid(tokenAgeMs: number, maxLifetimeMs: number): boolean",
     defaultArgs: "1000, 1000",
     defaultExpected: "true",
-    riskScore: 65,
     code: `export function isSessionValid(tokenAgeMs: number, maxLifetimeMs: number): boolean {
   if (tokenAgeMs <= maxLifetimeMs) {
     return true;
@@ -74,10 +73,10 @@ const PRESETS: SamplePreset[] = [
   {
     name: "checkRateLimit",
     file: "src/rateLimiter.ts",
+    label: "rateLimiter.ts",
     signature: "checkRateLimit(requestCount: number, maxLimit: number): boolean",
     defaultArgs: "100, 100",
     defaultExpected: "true",
-    riskScore: 60,
     code: `export function checkRateLimit(requestCount: number, maxLimit: number): boolean {
   if (requestCount <= maxLimit) {
     return true;
@@ -130,8 +129,32 @@ interface ServerResponse {
   };
 }
 
+const DEFAULT_CONTRACT_VERDICTS: Record<
+  string,
+  { verdict: "INTENDED" | "DEFECT"; expected?: string; note?: string }
+> = {
+  "PROBE-1": { verdict: "INTENDED", note: "10% tier discount starts at orderTotal >= 100" },
+  "PROBE-2": { verdict: "INTENDED", note: "Zero order total returns 0" },
+  "PROBE-3": { verdict: "DEFECT", expected: "80.80", note: "Unrounded IEEE 754 float artifact" },
+};
+
+function buildRiskTags(code: string, breakdown: FunctionRiskResult["breakdown"]): string[] {
+  const tags: string[] = [];
+  if (breakdown.boundaryOperators > 0) tags.push("Boundary");
+  if (breakdown.sensitiveKeywords > 0) {
+    const isFinancial = /discount|price|tax|gst|balance|refund|credit/i.test(code);
+    const isSecurity = /auth|token|limit/i.test(code);
+    if (isFinancial) tags.push("Financial");
+    if (isSecurity) tags.push("Security");
+    if (!isFinancial && !isSecurity) tags.push("Sensitive");
+  }
+  if (breakdown.branchingComplexity > 0) tags.push("Branching");
+  if (breakdown.missingJsDoc > 0) tags.push("No JSDoc");
+  return tags;
+}
+
 export default function DemoPage() {
-  const [engineMode, setEngineMode] = useState<"drill" | "contract">("drill");
+  const [engineMode, setEngineMode] = useState<"contract" | "spar">("contract");
   const [activeTab, setActiveTab] = useState<number>(0);
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
   const [customCode, setCustomCode] = useState<string>(PRESETS[0].code);
@@ -139,8 +162,7 @@ export default function DemoPage() {
   const currentSample = PRESETS[activeTab];
   const currentCode = isCustomMode ? customCode : currentSample.code;
 
-  // Streamlined 4-step drill:
-  // 1: Blind Oracle, 2: Mutated Code & Diagnosis, 3: Transfer Probe (80.8 check), 4: Deterministic PR Intent Contract
+  // Boundary Spar (4-step mutation drill) state
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [argsInput, setArgsInput] = useState<string>(PRESETS[0].defaultArgs);
   const [expectedInput, setExpectedInput] = useState<string>(PRESETS[0].defaultExpected);
@@ -155,7 +177,7 @@ export default function DemoPage() {
   const [stepError, setStepError] = useState<string | null>(null);
   const [copiedContract, setCopiedContract] = useState<boolean>(false);
 
-  // GitHub scanner
+  // Collapsible GitHub file scanner
   const [showScanner, setShowScanner] = useState<boolean>(false);
   const [githubUrl, setGithubUrl] = useState<string>(
     "https://github.com/devanshdoshi8-byte/gitspar/blob/master/examples/checkoutDiscount.ts"
@@ -166,16 +188,7 @@ export default function DemoPage() {
   const [selectedScannedFn, setSelectedScannedFn] = useState<FunctionRiskResult | null>(null);
   const [scannedSourceUrl, setScannedSourceUrl] = useState<string | null>(null);
 
-  const DEFAULT_CONTRACT_VERDICTS: Record<
-    string,
-    { verdict: "INTENDED" | "DEFECT"; expected?: string; note?: string }
-  > = {
-    "PROBE-1": { verdict: "INTENDED", note: "10% tier discount starts at orderTotal >= 100" },
-    "PROBE-2": { verdict: "INTENDED", note: "Zero order total returns 0" },
-    "PROBE-3": { verdict: "DEFECT", expected: "80.80", note: "Unrounded IEEE 754 float artifact" },
-  };
-
-  // Intent Contract (JiT-Oracle) state
+  // Intent Contract state
   const [contractProbes, setContractProbes] = useState<ExecutedProbe[]>(() =>
     synthesizeClientProbes(PRESETS[0].code, PRESETS[0].name)
   );
@@ -184,7 +197,7 @@ export default function DemoPage() {
   >(DEFAULT_CONTRACT_VERDICTS);
   const [contractTab, setContractTab] = useState<"test" | "markdown">("test");
   const [contractSaved, setContractSaved] = useState<boolean>(false);
-  const [copiedTest, setCopiedTest] = useState<boolean>(false);
+  const [copiedOutput, setCopiedOutput] = useState<boolean>(false);
 
   const resetDrill = () => {
     setStep(1);
@@ -197,21 +210,6 @@ export default function DemoPage() {
     setServerData(null);
   };
 
-  const switchPreset = (idx: number) => {
-    setActiveTab(idx);
-    setIsCustomMode(false);
-    setSelectedScannedFn(null);
-    setScannedSourceUrl(null);
-    setShowScanner(false);
-    const p = PRESETS[idx];
-    setCustomCode(p.code);
-    setArgsInput(p.defaultArgs);
-    setExpectedInput(p.defaultExpected);
-    setContractProbes(synthesizeClientProbes(p.code, p.name));
-    setContractVerdicts(idx === 0 ? DEFAULT_CONTRACT_VERDICTS : {});
-    resetDrill();
-  };
-
   const extractRepoRelativePath = (url: string): string => {
     const trimmed = url.trim();
     const blobMatch = trimmed.match(/^https?:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[^/]+\/(.+)$/);
@@ -221,25 +219,62 @@ export default function DemoPage() {
     return trimmed;
   };
 
+  const inferCustomFunctionName = (code: string): string => {
+    const fnMatch = code.match(/function\s+([a-zA-Z0-9_$]+)\s*\(/);
+    if (fnMatch) return fnMatch[1];
+    const arrowMatch = code.match(/(?:const|let|var)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:async\s*)?\(/);
+    if (arrowMatch) return arrowMatch[1];
+    return "customFunction";
+  };
+
   const activeFunctionName =
-    isCustomMode && selectedScannedFn ? selectedScannedFn.functionName : currentSample.name;
+    isCustomMode && selectedScannedFn
+      ? selectedScannedFn.functionName
+      : isCustomMode
+      ? inferCustomFunctionName(customCode)
+      : currentSample.name;
+
   const activeSourceFilePath =
     isCustomMode && selectedScannedFn && scannedSourceUrl
       ? extractRepoRelativePath(scannedSourceUrl)
       : isCustomMode
       ? "custom/snippet.ts"
       : currentSample.file;
+
   const activeContractBaseName = getSourceBaseName(activeSourceFilePath);
+
   const activeSignature =
     isCustomMode && selectedScannedFn
       ? selectedScannedFn.signature
       : isCustomMode
-      ? "customFunction(...args)"
+      ? `${activeFunctionName}(...args)`
       : currentSample.signature;
-  const activeRiskScore =
-    isCustomMode && selectedScannedFn ? selectedScannedFn.riskScore : currentSample.riskScore;
 
-  // Step 1 -> Step 2: Run baseline oracle + Saboteur mutant on /api/spar
+  const riskAnalysis = scoreFunctionCode(currentCode, activeFunctionName, activeSignature);
+  const activeRiskScore = riskAnalysis.riskScore;
+  const riskTags = buildRiskTags(currentCode, riskAnalysis.breakdown);
+
+  const switchPreset = (idx: number) => {
+    setActiveTab(idx);
+    setIsCustomMode(false);
+    setSelectedScannedFn(null);
+    setScannedSourceUrl(null);
+    const p = PRESETS[idx];
+    setCustomCode(p.code);
+    setArgsInput(p.defaultArgs);
+    setExpectedInput(p.defaultExpected);
+    setContractProbes(synthesizeClientProbes(p.code, p.name));
+    setContractVerdicts(idx === 0 ? DEFAULT_CONTRACT_VERDICTS : {});
+    resetDrill();
+  };
+
+  const rerunCustomProbes = () => {
+    const fnName = selectedScannedFn ? selectedScannedFn.functionName : inferCustomFunctionName(customCode);
+    setContractProbes(synthesizeClientProbes(customCode, fnName));
+    setContractVerdicts({});
+  };
+
+  // Boundary Spar: Step 1 -> Step 2
   const handleRunOracle = async () => {
     setIsExecuting(true);
     setApiError(null);
@@ -277,11 +312,11 @@ export default function DemoPage() {
     }
   };
 
-  // Step 2 -> Step 3: Check diagnosed line, operator, and causal explanation
+  // Boundary Spar: Step 2 -> Step 3
   const handleSubmitDiagnosis = async () => {
     setStepError(null);
     if (!selectedLine) {
-      setStepError("Click the mutated line in the code frame above.");
+      setStepError("Select the mutated line in the code block above.");
       return;
     }
     if (serverData?.candidate && selectedLine !== serverData.candidate.line) {
@@ -289,9 +324,7 @@ export default function DemoPage() {
       return;
     }
     if (serverData?.candidate && selectedOperator !== serverData.candidate.originalOperator) {
-      setStepError(
-        `Operator '${selectedOperator}' does not restore the original boundary.`
-      );
+      setStepError(`Operator '${selectedOperator}' does not restore the original boundary.`);
       return;
     }
     if (diagnosticExplanation.trim().length < 10) {
@@ -333,7 +366,7 @@ export default function DemoPage() {
     }
   };
 
-  // Step 3 -> Step 4: Verify transfer probe with strict IEEE 754 float tolerance (< 1e-6)
+  // Boundary Spar: Step 3 -> Step 4
   const handleVerifyTransfer = async () => {
     const trimmed = transferAnswer.trim();
     if (!trimmed) {
@@ -362,7 +395,6 @@ export default function DemoPage() {
       const numUser = Number(trimmed);
       const numExpected = Number(rawGt);
 
-      // Explicit IEEE 754 float tolerance so 80.8 matches 80.80000000000001 cleanly
       const numericPass =
         !Number.isNaN(numUser) &&
         !Number.isNaN(numExpected) &&
@@ -450,7 +482,7 @@ export default function DemoPage() {
     }
   };
 
-  // GitHub File Scanner
+  // GitHub file scanner
   const handleScanGithub = async (overrideUrl?: string) => {
     const trimmed = (overrideUrl ?? githubUrl).trim();
     if (!trimmed) return;
@@ -483,7 +515,7 @@ export default function DemoPage() {
     }
   };
 
-  // Intent Contract Mode helpers
+  // Intent Contract compilation
   const contractDecisions: HumanVerdictDecision[] = contractProbes.map((probe) => {
     const v = contractVerdicts[probe.probeId] || { verdict: "INTENDED" as const };
     return {
@@ -547,7 +579,7 @@ export default function DemoPage() {
       body: JSON.stringify({ action: "save_receipt", receipt: record }),
     }).catch(() => {});
     setContractSaved(true);
-    setTimeout(() => setContractSaved(false), 3500);
+    setTimeout(() => setContractSaved(false), 3000);
   };
 
   const contractSummaryMarkdown = `<!-- GITSPAR_INTENT_CONTRACT -->
@@ -587,245 +619,457 @@ export default function DemoPage() {
   };
 
   return (
-    <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-10 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#E4E4E7]">
-        <div className="space-y-2">
-          <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
-            [ INTERACTIVE SANDBOX ] · <code className="text-[#0A0A0A]">/api/spar</code>
-          </div>
-          <h1 className="font-sans font-semibold text-[30px] sm:text-[36px] tracking-[-0.03em] leading-[1.1] text-[#0A0A0A]">
-            Live Verification Demo
-          </h1>
-          <p className="text-[14px] text-[#52525B] max-w-xl">
-            Run a real AST mutation check in under 30 seconds. Specify an oracle input, diagnose the flipped operator, verify the counterfactual probe, and persist a Deterministic PR Intent Contract.
-          </p>
-        </div>
-
-        {/* Preset Selector */}
-        <div className="flex flex-wrap items-center gap-1.5 border border-[#E4E4E7] bg-[#FFFFFF] p-1 rounded-[4px]">
-          {PRESETS.map((p, idx) => (
+    <div className="max-w-5xl mx-auto px-6 py-12 space-y-8">
+      {/* Top Toolbar: Mode Switch + Presets + Collapsible Scan Trigger */}
+      <div className="space-y-4 pb-6 border-b border-[#E4E4E7]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Segmented Switch */}
+          <div className="inline-flex items-center border border-[#E4E4E7] bg-[#FFFFFF] p-0.5 rounded-[4px] self-start">
             <button
-              key={p.name}
               type="button"
-              onClick={() => switchPreset(idx)}
-              className={`px-2.5 py-1.5 font-mono text-[11.5px] rounded-[3px] transition-colors ${
-                !isCustomMode && !showScanner && activeTab === idx
-                  ? "bg-[#0A0A0A] text-[#FFFFFF]"
-                  : "text-[#52525B] hover:text-[#0A0A0A]"
+              onClick={() => setEngineMode("contract")}
+              className={`px-3.5 py-1.5 text-[13px] font-medium rounded-[3px] transition-colors ${
+                engineMode === "contract"
+                  ? "bg-[#18181B] text-[#FFFFFF]"
+                  : "text-[#52525B] hover:text-[#09090B]"
               }`}
             >
-              {p.name}
+              Intent Contract
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              setShowScanner(false);
-              setSelectedScannedFn(null);
-              setScannedSourceUrl(null);
-              setIsCustomMode(true);
-              resetDrill();
-            }}
-            className={`px-2.5 py-1.5 font-mono text-[11.5px] rounded-[3px] transition-colors ${
-              isCustomMode && !showScanner
-                ? "bg-[#0A0A0A] text-[#FFFFFF]"
-                : "text-[#52525B] hover:text-[#0A0A0A]"
-            }`}
-          >
-            Custom TS
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowScanner((prev) => !prev)}
-            className={`px-2.5 py-1.5 font-mono text-[11.5px] rounded-[3px] transition-colors ${
-              showScanner
-                ? "bg-[#059669] text-[#FFFFFF]"
-                : "text-[#059669] hover:bg-[#ECFDF5]"
-            }`}
-          >
-            GitHub URL
-          </button>
-        </div>
-      </div>
-
-      {/* Optional Public GitHub File Scanner */}
-      {showScanner && (
-        <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
-              Client-Side Public GitHub File Scanner
-            </div>
             <button
               type="button"
-              onClick={() => setShowScanner(false)}
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#52525B] hover:text-[#0A0A0A]"
+              onClick={() => setEngineMode("spar")}
+              className={`px-3.5 py-1.5 text-[13px] font-medium rounded-[3px] transition-colors ${
+                engineMode === "spar"
+                  ? "bg-[#18181B] text-[#FFFFFF]"
+                  : "text-[#52525B] hover:text-[#09090B]"
+              }`}
             >
-              <span>Close Scanner</span>
-              <X className="w-3.5 h-3.5" />
+              Boundary Spar
             </button>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-[#52525B] absolute left-3 top-1/2 -translate-y-1/2" />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Select sample function"
+              value={isCustomMode ? "custom" : String(activeTab)}
+              onChange={(e) => {
+                if (e.target.value === "custom") {
+                  setSelectedScannedFn(null);
+                  setScannedSourceUrl(null);
+                  setIsCustomMode(true);
+                  resetDrill();
+                } else {
+                  switchPreset(Number(e.target.value));
+                }
+              }}
+              className="px-3 py-1.5 text-[12px] font-mono border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[4px] focus:outline-none focus:border-[#09090B]"
+            >
+              {PRESETS.map((p, idx) => (
+                <option key={p.name} value={idx}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="custom">Custom TS</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setShowScanner((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] text-[#09090B] rounded-[4px] transition-colors"
+            >
+              {showScanner ? (
+                <>
+                  <X className="w-3.5 h-3.5 text-[#52525B]" />
+                  <span>Close</span>
+                </>
+              ) : (
+                <>
+                  <Search className="w-3.5 h-3.5 text-[#52525B]" />
+                  <span>Scan GitHub File</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible Scan GitHub File Bar */}
+        {showScanner && (
+          <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-4 rounded-[4px] space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-medium text-[#09090B]">
+                Scan GitHub File
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowScanner(false)}
+                aria-label="Close Scan GitHub File bar"
+                className="p-1 text-[#52525B] hover:text-[#09090B] rounded-[3px]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={githubUrl}
                 onChange={(e) => setGithubUrl(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 font-mono text-[12px] border border-[#E4E4E7] rounded-[4px] bg-[#FAFAFA] text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleScanGithub();
+                }}
+                className="flex-1 px-3 py-2 font-mono text-[12px] border border-[#E4E4E7] rounded-[4px] bg-[#FAFAFA] text-[#09090B] focus:outline-none focus:border-[#09090B]"
                 placeholder="https://github.com/owner/repo/blob/main/file.ts"
               />
-            </div>
-            <button
-              type="button"
-              onClick={() => handleScanGithub()}
-              disabled={isScanning}
-              className="px-4 py-2 text-[12px] font-medium bg-[#0A0A0A] text-[#FFFFFF] rounded-[4px] disabled:opacity-50"
-            >
-              {isScanning ? "Scanning..." : "Scan Functions"}
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#52525B]">
-            <span>Quick Test URLs:</span>
-            {[
-              {
-                label: "checkoutDiscount.ts (GitSpar)",
-                url: "https://github.com/devanshdoshi8-byte/gitspar/blob/master/examples/checkoutDiscount.ts",
-              },
-              {
-                label: "riskScore.ts (Health AI)",
-                url: "https://raw.githubusercontent.com/devanshdoshi8-byte/gitspar/master/examples/riskScore.ts",
-              },
-            ].map((preset) => (
               <button
-                key={preset.label}
                 type="button"
-                onClick={() => {
-                  setGithubUrl(preset.url);
-                  handleScanGithub(preset.url);
-                }}
-                className="px-2 py-0.5 rounded-[3px] border border-[#E4E4E7] bg-[#FAFAFA] hover:border-[#0A0A0A] text-[#0A0A0A] font-mono transition-colors"
+                onClick={() => handleScanGithub()}
+                disabled={isScanning}
+                className="px-4 py-2 text-[12px] font-medium bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] rounded-[4px] disabled:opacity-50 shrink-0"
               >
-                {preset.label}
+                {isScanning ? "Scanning..." : "Scan"}
               </button>
-            ))}
-          </div>
-          {scanError && (
-            <div className="text-[12px] font-mono text-[#DC2626]">{scanError}</div>
-          )}
-          {scannedFunctions.length > 0 && (
-            <div className="border border-[#E4E4E7] divide-y divide-[#E4E4E7]">
-              {scannedFunctions.map((fn, idx) => (
-                <div
-                  key={`${fn.functionName}-${idx}`}
-                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#52525B]">
+              <span>Examples:</span>
+              {[
+                {
+                  label: "checkoutDiscount.ts",
+                  url: "https://github.com/devanshdoshi8-byte/gitspar/blob/master/examples/checkoutDiscount.ts",
+                },
+                {
+                  label: "riskScore.ts",
+                  url: "https://raw.githubusercontent.com/devanshdoshi8-byte/gitspar/master/examples/riskScore.ts",
+                },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setGithubUrl(preset.url);
+                    handleScanGithub(preset.url);
+                  }}
+                  className="font-mono text-[#09090B] underline underline-offset-4 hover:text-[#52525B]"
                 >
-                  <div className="min-w-0">
-                    <div className="font-mono text-[12.5px] font-medium text-[#0A0A0A]">
-                      {fn.functionName}{" "}
-                      <span className="text-[#52525B] font-normal">
-                        risk {fn.riskScore}/100
-                      </span>
-                    </div>
-                    <div className="font-mono text-[11px] text-[#52525B] truncate">
-                      {fn.signature}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedScannedFn(fn);
-                      setCustomCode(fn.code);
-                      setIsCustomMode(true);
-                      setArgsInput(fn.defaultArgs || "100, false");
-                      setExpectedInput(fn.defaultExpected || "90");
-                      setContractProbes(synthesizeClientProbes(fn.code, fn.functionName));
-                      setContractVerdicts({});
-                      setShowScanner(false);
-                      resetDrill();
-                    }}
-                    className="px-3 py-1.5 text-[12px] font-medium border border-[#E4E4E7] hover:border-[#0A0A0A] bg-[#FFFFFF] rounded-[4px] shrink-0"
-                  >
-                    Load in Demo
-                  </button>
-                </div>
+                  {preset.label}
+                </button>
               ))}
             </div>
-          )}
-        </div>
-      )}
+            {scanError && (
+              <div className="flex items-center gap-2 text-[12px] font-mono text-[#09090B]">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+                <span>{scanError}</span>
+              </div>
+            )}
+            {scannedFunctions.length > 0 && (
+              <div className="border-t border-[#E4E4E7] divide-y divide-[#E4E4E7] pt-1">
+                {scannedFunctions.map((fn, idx) => (
+                  <div
+                    key={`${fn.functionName}-${idx}`}
+                    className="py-2.5 flex items-center justify-between gap-4"
+                  >
+                    <div className="min-w-0 font-mono text-[12px]">
+                      <span className="text-[#09090B] font-medium">{fn.functionName}</span>
+                      <span className="text-[#52525B]"> · Risk {fn.riskScore}/100</span>
+                      <div className="text-[11px] text-[#52525B] truncate">{fn.signature}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedScannedFn(fn);
+                        setCustomCode(fn.code);
+                        setIsCustomMode(true);
+                        setArgsInput(fn.defaultArgs || "100, false");
+                        setExpectedInput(fn.defaultExpected || "90");
+                        setContractProbes(synthesizeClientProbes(fn.code, fn.functionName));
+                        setContractVerdicts({});
+                        setShowScanner(false);
+                        resetDrill();
+                      }}
+                      className="px-3 py-1 text-[12px] font-medium border border-[#E4E4E7] hover:border-[#09090B] bg-[#FFFFFF] text-[#09090B] rounded-[4px] shrink-0"
+                    >
+                      Load
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
-      {/* Mode Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 border border-[#E4E4E7] bg-[#FFFFFF] p-1 rounded-[4px]">
-          <button
-            type="button"
-            onClick={() => setEngineMode("drill")}
-            className={`px-3.5 py-1.5 text-[12.5px] font-medium rounded-[3px] transition-colors ${
-              engineMode === "drill"
-                ? "bg-[#0A0A0A] text-[#FFFFFF]"
-                : "text-[#52525B] hover:text-[#0A0A0A]"
-            }`}
-          >
-            4-Step Mutation Drill
-          </button>
-          <button
-            type="button"
-            onClick={() => setEngineMode("contract")}
-            className={`px-3.5 py-1.5 text-[12.5px] font-medium rounded-[3px] transition-colors ${
-              engineMode === "contract"
-                ? "bg-[#0A0A0A] text-[#FFFFFF]"
-                : "text-[#52525B] hover:text-[#0A0A0A]"
-            }`}
-          >
-            Intent Contract Builder
-          </button>
-        </div>
-
-        <div className="font-mono text-[12px] text-[#52525B]">
-          target:{" "}
-          <code className="px-1.5 py-0.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#0A0A0A]">
-            {isCustomMode && !selectedScannedFn ? "custom()" : `${activeFunctionName}()`}
-          </code>
+        {/* Inline Metadata Line */}
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="font-mono text-[15px] font-medium text-[#09090B]">
+            {activeFunctionName}()
+          </h1>
+          <p className="font-mono text-[12px] text-[#52525B] tabular-nums">
+            Risk {activeRiskScore}/100
+            {riskTags.length > 0 ? ` · ${riskTags.join(" · ")}` : ""}
+          </p>
         </div>
       </div>
 
-      {engineMode === "drill" ? (
+      {/* Mode 1: Intent Contract (2-column workspace) */}
+      {engineMode === "contract" ? (
         <div className="space-y-6">
-          {/* 4-Step Progress Bar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 border border-[#E4E4E7] bg-[#FFFFFF] divide-y md:divide-y-0 md:divide-x divide-[#E4E4E7]">
+          {isCustomMode && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="font-mono text-[11px] text-[#52525B]">
+                  {activeSourceFilePath}
+                </label>
+                <button
+                  type="button"
+                  onClick={rerunCustomProbes}
+                  className="px-3 py-1 text-[12px] font-medium border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#09090B] text-[#09090B] rounded-[4px]"
+                >
+                  Re-run probes
+                </button>
+              </div>
+              <textarea
+                rows={6}
+                value={customCode}
+                onChange={(e) => setCustomCode(e.target.value)}
+                className="w-full font-mono text-[12px] bg-[#09090B] text-[#E4E4E7] border border-[#27272A] rounded-[4px] p-3 focus:outline-none focus:border-[#52525B]"
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+            {/* Left Column: 3 Edge-Case Probes as Clean Hairline Rows */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[13px] font-medium text-[#09090B]">
+                  Edge-case probes
+                </h2>
+                <span className="font-mono text-[11px] text-[#52525B] tabular-nums">
+                  {contractProbes.length} checks
+                </span>
+              </div>
+
+              <div className="border-y border-[#E4E4E7] divide-y divide-[#E4E4E7]">
+                {contractProbes.map((probe, idx) => {
+                  const v = contractVerdicts[probe.probeId] || { verdict: "INTENDED" as const };
+                  const isIntended = v.verdict === "INTENDED";
+                  return (
+                    <div key={probe.probeId} className="py-5 space-y-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
+                            <span
+                              className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
+                                isIntended ? "bg-[#16A34A]" : "bg-[#DC2626]"
+                              }`}
+                            />
+                            <span>
+                              0{idx + 1} · {probe.categoryLabel}
+                            </span>
+                          </div>
+                          <p className="text-[13px] leading-[1.5] text-[#52525B]">
+                            {probe.description}
+                          </p>
+                        </div>
+
+                        {/* Subtle Segmented Toggle */}
+                        <div className="inline-flex border border-[#E4E4E7] bg-[#FFFFFF] p-0.5 rounded-[4px] shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setContractVerdicts((prev) => ({
+                                ...prev,
+                                [probe.probeId]: { ...prev[probe.probeId], verdict: "INTENDED" },
+                              }))
+                            }
+                            className={`px-2.5 py-1 text-[11.5px] font-medium rounded-[3px] transition-colors ${
+                              isIntended
+                                ? "bg-[#18181B] text-[#FFFFFF]"
+                                : "text-[#52525B] hover:text-[#09090B]"
+                            }`}
+                          >
+                            Intended
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setContractVerdicts((prev) => ({
+                                ...prev,
+                                [probe.probeId]: { ...prev[probe.probeId], verdict: "DEFECT" },
+                              }))
+                            }
+                            className={`px-2.5 py-1 text-[11.5px] font-medium rounded-[3px] transition-colors ${
+                              !isIntended
+                                ? "bg-[#18181B] text-[#FFFFFF]"
+                                : "text-[#52525B] hover:text-[#09090B]"
+                            }`}
+                          >
+                            Defect
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-[#09090B] tabular-nums">
+                        <span>
+                          <span className="text-[#52525B]">input </span>
+                          {probe.inputArgsJson}
+                        </span>
+                        <span className="text-[#A1A1AA]">-&gt;</span>
+                        <span>
+                          <span className="text-[#52525B]">observed </span>
+                          {probe.actualOutputJson}
+                        </span>
+                        <span className="text-[11px] text-[#71717A]">
+                          {probe.executionMs}ms
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        {!isIntended && (
+                          <input
+                            type="text"
+                            value={v.expected ?? ""}
+                            onChange={(e) =>
+                              setContractVerdicts((prev) => ({
+                                ...prev,
+                                [probe.probeId]: { ...prev[probe.probeId], expected: e.target.value },
+                              }))
+                            }
+                            placeholder="Expected output (e.g. 80.80)"
+                            className="sm:w-44 px-2.5 py-1.5 font-mono text-[12px] border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#09090B]"
+                          />
+                        )}
+                        <input
+                          type="text"
+                          value={v.note ?? ""}
+                          onChange={(e) =>
+                            setContractVerdicts((prev) => ({
+                              ...prev,
+                              [probe.probeId]: { ...prev[probe.probeId], note: e.target.value },
+                            }))
+                          }
+                          placeholder="Intent note"
+                          className="flex-1 px-2.5 py-1.5 text-[12px] border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#09090B]"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  type="button"
+                  onClick={handleSaveContract}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-[12.5px] font-medium bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] rounded-[4px] transition-colors"
+                >
+                  {contractSaved ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Saved to Dashboard</span>
+                    </>
+                  ) : (
+                    <span>Save Intent Contract</span>
+                  )}
+                </button>
+                <Link
+                  href="/dashboard"
+                  className="text-[12px] text-[#52525B] hover:text-[#09090B] transition-colors"
+                >
+                  View Dashboard
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column: Tabbed Code Output with Single Copy Button */}
+            <div className="border border-[#27272A] bg-[#09090B] rounded-[6px] overflow-hidden min-w-0 lg:sticky lg:top-20">
+              <div className="px-4 py-2.5 border-b border-[#27272A] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-4 font-mono text-[11.5px] min-w-0 overflow-x-auto">
+                  <button
+                    type="button"
+                    onClick={() => setContractTab("test")}
+                    className={`pb-0.5 border-b whitespace-nowrap transition-colors ${
+                      contractTab === "test"
+                        ? "text-[#FFFFFF] border-[#FFFFFF]"
+                        : "text-[#71717A] border-transparent hover:text-[#D4D4D8]"
+                    }`}
+                  >
+                    {activeContractBaseName}.spar.test.ts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setContractTab("markdown")}
+                    className={`pb-0.5 border-b whitespace-nowrap transition-colors ${
+                      contractTab === "markdown"
+                        ? "text-[#FFFFFF] border-[#FFFFFF]"
+                        : "text-[#71717A] border-transparent hover:text-[#D4D4D8]"
+                    }`}
+                  >
+                    PR Contract .md
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(
+                      contractTab === "test" ? generatedTest : generatedMarkdown
+                    );
+                    setCopiedOutput(true);
+                    setTimeout(() => setCopiedOutput(false), 1800);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#27272A] bg-[#111113] hover:border-[#52525B] text-[#E4E4E7] font-mono text-[11px] rounded-[3px] shrink-0 transition-colors"
+                >
+                  {copiedOutput ? (
+                    <>
+                      <Check className="w-3 h-3 text-[#16A34A]" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3 text-[#A1A1AA]" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <pre className="p-4 font-mono text-[11.5px] leading-[1.65] text-[#E4E4E7] overflow-x-auto max-h-[540px] code-scroll">
+                <code>{contractTab === "test" ? generatedTest : generatedMarkdown}</code>
+              </pre>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Mode 2: Boundary Spar (4-Step Mutation Drill) */
+        <div className="space-y-6">
+          {/* Stepper */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-[#E4E4E7] divide-y sm:divide-y-0 sm:divide-x divide-[#E4E4E7]">
             {[
               { n: 1, label: "Blind Oracle" },
               { n: 2, label: "Diagnose Mutant" },
               { n: 3, label: "Transfer Probe" },
-              { n: 4, label: "Intent Contract" },
+              { n: 4, label: "Contract" },
             ].map((item) => {
               const active = step === item.n;
               const done = step > item.n;
               return (
                 <div
                   key={item.n}
-                  className={`px-4 py-3 flex items-center gap-3 ${
-                    active ? "bg-[#FAFAFA]" : ""
-                  }`}
+                  className="py-3 sm:px-4 first:sm:pl-0 flex items-center gap-2.5"
                 >
                   <span
-                    className={`font-mono text-[11px] font-medium w-7 h-6 flex items-center justify-center border tabular-nums ${
+                    className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
                       done
-                        ? "border-[#059669] bg-[#059669] text-[#FFFFFF]"
+                        ? "bg-[#16A34A]"
                         : active
-                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]"
-                        : "border-[#E4E4E7] text-[#52525B]"
+                        ? "bg-[#18181B]"
+                        : "bg-[#D4D4D8]"
                     }`}
-                  >
-                    {done ? <Check className="w-3.5 h-3.5" /> : `0${item.n}`}
-                  </span>
+                  />
                   <span
-                    className={`text-[13px] ${
-                      active ? "font-medium text-[#0A0A0A]" : done ? "text-[#059669]" : "text-[#52525B]"
+                    className={`text-[12.5px] font-mono ${
+                      active || done ? "text-[#09090B] font-medium" : "text-[#71717A]"
                     }`}
                   >
-                    {item.label}
+                    {item.n}. {item.label}
                   </span>
                 </div>
               );
@@ -833,69 +1077,59 @@ export default function DemoPage() {
           </div>
 
           {apiError && (
-            <div className="border border-[#DC2626]/30 bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#991B1B] flex items-center gap-2 font-mono">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" />
+            <div className="border border-[#E4E4E7] bg-[#FFFFFF] px-4 py-3 text-[12.5px] text-[#09090B] flex items-center gap-2.5 font-mono rounded-[4px]">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0" />
               <span>{apiError}</span>
             </div>
           )}
 
-          {/* STEP 1: Blind Oracle */}
           {step === 1 && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-8 border border-[#E4E4E7] bg-[#FFFFFF] p-6 space-y-5">
-                <div className="space-y-1">
-                  <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
-                    [01] Blind Specification
-                  </div>
-                  <h2 className="font-sans font-semibold text-[20px] tracking-[-0.02em] text-[#0A0A0A]">
-                    Specify expected behavior from the signature alone.
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+              <div className="space-y-5">
+                <div className="space-y-1.5">
+                  <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                    Specify expected output from the signature alone.
                   </h2>
                   <p className="text-[13.5px] text-[#52525B]">
-                    The implementation body is hidden during Step 1 to prevent self-fulfilling test bias.
+                    The implementation body stays hidden until the mutant runs.
                   </p>
-                </div>
-
-                <div className="bg-[#09090B] text-[#86EFAC] font-mono text-[12.5px] px-4 py-3.5 rounded-[4px] overflow-x-auto">
-                  <code>
-                    {activeSignature}
-                  </code>
                 </div>
 
                 {isCustomMode && (
                   <div className="space-y-1.5">
-                    <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
-                      TypeScript Function Source
+                    <label className="font-mono text-[11px] text-[#52525B] block">
+                      Source ({activeSourceFilePath})
                     </label>
                     <textarea
                       rows={7}
                       value={customCode}
                       onChange={(e) => setCustomCode(e.target.value)}
-                      className="w-full font-mono text-[12px] bg-[#09090B] text-[#E4E4E7] border border-[#27272A] rounded-[4px] p-3 focus:outline-none focus:border-[#059669]"
+                      className="w-full font-mono text-[12px] bg-[#09090B] text-[#E4E4E7] border border-[#27272A] rounded-[4px] p-3 focus:outline-none focus:border-[#52525B]"
                     />
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
-                      Oracle Input Arguments
+                    <label className="font-mono text-[11px] text-[#52525B] block">
+                      Input arguments
                     </label>
                     <input
                       type="text"
                       value={argsInput}
                       onChange={(e) => setArgsInput(e.target.value)}
-                      className="w-full font-mono text-[13px] px-3 py-2 border border-[#E4E4E7] bg-[#FAFAFA] text-[#0A0A0A] rounded-[4px] focus:outline-none focus:border-[#0A0A0A]"
+                      className="w-full font-mono text-[13px] px-3 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[4px] focus:outline-none focus:border-[#09090B]"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
-                      Expected Output
+                    <label className="font-mono text-[11px] text-[#52525B] block">
+                      Expected output
                     </label>
                     <input
                       type="text"
                       value={expectedInput}
                       onChange={(e) => setExpectedInput(e.target.value)}
-                      className="w-full font-mono text-[13px] px-3 py-2 border border-[#E4E4E7] bg-[#FAFAFA] text-[#0A0A0A] rounded-[4px] focus:outline-none focus:border-[#0A0A0A]"
+                      className="w-full font-mono text-[13px] px-3 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[4px] focus:outline-none focus:border-[#09090B]"
                     />
                   </div>
                 </div>
@@ -904,56 +1138,63 @@ export default function DemoPage() {
                   type="button"
                   onClick={handleRunOracle}
                   disabled={isExecuting}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] text-[13.5px] font-medium rounded-[4px] transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px] transition-colors disabled:opacity-50"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span>{isExecuting ? "Running AST mutation..." : "Run Oracle & Mutate AST"}</span>
+                  <span>{isExecuting ? "Running..." : "Run Oracle & Mutate AST"}</span>
                 </button>
               </div>
 
-              <div className="lg:col-span-4 border border-[#E4E4E7] bg-[#FFFFFF] p-6 space-y-3 self-start">
-                <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
-                  How it executes
+              <div className="border border-[#27272A] bg-[#09090B] rounded-[6px] overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-[#27272A] font-mono text-[11px] text-[#A1A1AA]">
+                  {activeSourceFilePath} · signature only
                 </div>
-                <p className="text-[13px] leading-[1.6] text-[#52525B]">
-                  <InlineCodeText text="Clicking Run executes the unmodified function via `/api/spar`, flips one relational operator (`>=` to `>`, `<=` to `<`) in the TypeScript AST, and confirms your oracle kills the mutant." />
-                </p>
+                <div className="p-4 space-y-3">
+                  <pre className="font-mono text-[12.5px] text-[#FFFFFF] overflow-x-auto code-scroll">
+                    <code>{activeSignature}</code>
+                  </pre>
+                  <p className="text-[12px] leading-[1.6] text-[#A1A1AA] border-t border-[#27272A] pt-3">
+                    <InlineCodeText
+                      text="Executes the function via `/api/spar`, flips one relational operator (`>=` to `>`, `<=` to `<`) in the AST, and checks whether your oracle kills the mutant."
+                      codeClassName="font-mono text-[11px] px-1 py-0.5 bg-[#111113] border border-[#27272A] text-[#E4E4E7] rounded-[2px]"
+                    />
+                  </p>
+                </div>
               </div>
             </div>
           )}
 
-          {/* STEP 2: Trace + Mutated Code Diagnosis */}
           {step === 2 && (
-            <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#E4E4E7]">
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-1">
-                  <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#059669]">
-                    [02] Baseline Passed · Mutant Killed
+                  <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                    <span>Baseline passed · Mutant killed</span>
                   </div>
-                  <h2 className="font-sans font-semibold text-[20px] tracking-[-0.02em] text-[#0A0A0A]">
-                    Click the mutated line and restore the operator.
+                  <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                    Select the mutated line and restore the operator.
                   </h2>
                 </div>
-                <span className="self-start sm:self-center font-mono text-[11px] px-2.5 py-1 border border-[#DC2626]/30 bg-[#FEF2F2] text-[#DC2626]">
+                <span className="inline-flex items-center gap-2 font-mono text-[11.5px] px-2.5 py-1 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[4px] self-start sm:self-center">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
                   mutant output: {JSON.stringify(serverData?.mutantActualOutput)}
                 </span>
               </div>
 
-              {/* Execution Trace (InlineCodeText strips literal backticks cleanly) */}
               {serverData?.agentTrace && serverData.agentTrace.length > 0 && (
-                <div className="bg-[#09090B] border border-[#27272A] rounded-[4px] p-3.5 font-mono text-[11.5px] text-[#A1A1AA] space-y-1.5 overflow-x-auto code-scroll">
+                <div className="bg-[#09090B] border border-[#27272A] rounded-[4px] p-3.5 font-mono text-[11.5px] text-[#A1A1AA] space-y-1 overflow-x-auto code-scroll">
                   {serverData.agentTrace.map((line, i) => (
                     <div key={i} className="leading-relaxed">
                       <InlineCodeText
                         text={line}
-                        codeClassName="px-1 py-0.5 bg-[#18181B] border border-[#27272A] text-[#E4E4E7] rounded-[2px]"
+                        codeClassName="px-1 py-0.5 bg-[#111113] border border-[#27272A] text-[#E4E4E7] rounded-[2px]"
                       />
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Clickable Mutated Code Frame */}
               <div className="bg-[#09090B] border border-[#27272A] rounded-[4px] overflow-hidden font-mono text-[12.5px]">
                 <div className="px-4 py-2 border-b border-[#27272A] text-[11px] text-[#A1A1AA] flex items-center justify-between">
                   <span>{activeSourceFilePath} (mutated)</span>
@@ -970,8 +1211,8 @@ export default function DemoPage() {
                         onClick={() => setSelectedLine(lineNum)}
                         className={`w-full text-left flex items-center gap-4 px-4 py-1.5 transition-colors ${
                           active
-                            ? "bg-[#DC2626]/20 text-[#FFFFFF] border-l-2 border-[#DC2626]"
-                            : "text-[#E4E4E7] hover:bg-[#18181B] border-l-2 border-transparent"
+                            ? "bg-[#18181B] text-[#FFFFFF] border-l-2 border-[#DC2626]"
+                            : "text-[#E4E4E7] hover:bg-[#111113] border-l-2 border-transparent"
                         }`}
                       >
                         <span className="w-5 text-right select-none text-[#71717A] text-[11px] tabular-nums">
@@ -986,17 +1227,17 @@ export default function DemoPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
-                    Selected Line
+                  <label className="font-mono text-[11px] text-[#52525B] block">
+                    Selected line
                   </label>
-                  <div className="px-3 py-2 border border-[#E4E4E7] bg-[#FAFAFA] font-mono text-[12.5px] text-[#0A0A0A]">
-                    {selectedLine ? `Line ${selectedLine}` : "Click a line above"}
+                  <div className="px-3 py-2 border border-[#E4E4E7] bg-[#FFFFFF] font-mono text-[12.5px] text-[#09090B] rounded-[4px]">
+                    {selectedLine ? `Line ${selectedLine}` : "None"}
                   </div>
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
-                    Original Operator
+                  <label className="font-mono text-[11px] text-[#52525B] block">
+                    Original operator
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     {[">=", ">", "<=", "<", "==="].map((op) => (
@@ -1006,8 +1247,8 @@ export default function DemoPage() {
                         onClick={() => setSelectedOperator(op)}
                         className={`px-3.5 py-2 font-mono text-[12.5px] border rounded-[4px] transition-colors ${
                           selectedOperator === op
-                            ? "bg-[#0A0A0A] border-[#0A0A0A] text-[#FFFFFF]"
-                            : "bg-[#FFFFFF] border-[#E4E4E7] text-[#0A0A0A] hover:border-[#0A0A0A]"
+                            ? "bg-[#18181B] border-[#18181B] text-[#FFFFFF]"
+                            : "bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B] hover:border-[#09090B]"
                         }`}
                       >
                         {op}
@@ -1018,7 +1259,7 @@ export default function DemoPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
+                <label className="font-mono text-[11px] text-[#52525B] block">
                   Why did this mutation break the boundary input?
                 </label>
                 <input
@@ -1026,13 +1267,13 @@ export default function DemoPage() {
                   value={diagnosticExplanation}
                   onChange={(e) => setDiagnosticExplanation(e.target.value)}
                   placeholder="Example: Changing >= to > excluded the exact 100 boundary threshold."
-                  className="w-full px-3 py-2 border border-[#E4E4E7] bg-[#FAFAFA] text-[13px] text-[#0A0A0A] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#0A0A0A]"
+                  className="w-full px-3 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] text-[#09090B] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#09090B]"
                 />
               </div>
 
               {stepError && (
-                <div className="text-[12.5px] font-mono text-[#DC2626] flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                <div className="text-[12.5px] font-mono text-[#09090B] flex items-center gap-2">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0" />
                   <span>{stepError}</span>
                 </div>
               )}
@@ -1041,7 +1282,7 @@ export default function DemoPage() {
                 <button
                   type="button"
                   onClick={resetDrill}
-                  className="px-3.5 py-2 border border-[#E4E4E7] text-[13px] text-[#52525B] hover:text-[#0A0A0A] rounded-[4px]"
+                  className="px-3.5 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] text-[#52525B] hover:text-[#09090B] rounded-[4px]"
                 >
                   Back
                 </button>
@@ -1049,7 +1290,7 @@ export default function DemoPage() {
                   type="button"
                   onClick={handleSubmitDiagnosis}
                   disabled={isExecuting}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] text-[13.5px] font-medium rounded-[4px] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px] disabled:opacity-50"
                 >
                   <span>{isExecuting ? "Checking..." : "Check Diagnosis"}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1058,79 +1299,70 @@ export default function DemoPage() {
             </div>
           )}
 
-          {/* STEP 3: Counterfactual Transfer Probe (supports 80.8 with 1e-6 tolerance) */}
           {step === 3 && (
-            <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-6 space-y-5">
-              <div className="space-y-1 pb-4 border-b border-[#E4E4E7]">
-                <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#059669]">
-                  [03] Diagnosis Approved ({serverData?.socraticEvaluation?.score ?? 92}/100)
+            <div className="max-w-2xl space-y-5">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                  <span>Diagnosis approved ({serverData?.socraticEvaluation?.score ?? 92}/100)</span>
                 </div>
-                <h2 className="font-sans font-semibold text-[20px] tracking-[-0.02em] text-[#0A0A0A]">
+                <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
                   Predict the output for an unseen boundary input.
                 </h2>
                 <p className="text-[13.5px] text-[#52525B]">
-                  Floating-point answers are validated with IEEE 754 epsilon tolerance (<code className="font-mono text-[12px]">|actual - expected| &lt; 1e-6</code>), so <code className="font-mono text-[12px]">80.8</code> matches cleanly.
+                  Float answers accept IEEE 754 epsilon tolerance (<code className="inline-code">|actual - expected| &lt; 1e-6</code>).
                 </p>
               </div>
 
-              <div className="bg-[#09090B] text-[#E4E4E7] p-4 rounded-[4px] font-mono text-[13px] flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[#A1A1AA]">Counterfactual call:</span>
-                <code className="text-[#86EFAC] font-medium">
+              <div className="bg-[#09090B] border border-[#27272A] text-[#E4E4E7] p-4 rounded-[4px] font-mono text-[13px] flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[#A1A1AA]">call</span>
+                <code className="text-[#FFFFFF]">
                   {serverData?.activeFnName || activeFunctionName}(
                   {JSON.stringify(serverData?.transferProbe?.probeInput ?? []).slice(1, -1)})
                 </code>
               </div>
 
-              <div className="space-y-2">
-                <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
-                  Predicted Return Value
-                </label>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
-                    type="text"
-                    value={transferAnswer}
-                    onChange={(e) => setTransferAnswer(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleVerifyTransfer();
-                    }}
-                    placeholder="Enter expected output (for example 80.8 or true)"
-                    className="flex-1 font-mono text-[13px] px-3.5 py-2.5 border border-[#E4E4E7] bg-[#FAFAFA] text-[#0A0A0A] rounded-[4px] focus:outline-none focus:border-[#0A0A0A]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleVerifyTransfer}
-                    disabled={isExecuting}
-                    className="px-5 py-2.5 bg-[#059669] hover:bg-[#047857] text-[#FFFFFF] text-[13.5px] font-medium rounded-[4px] transition-colors disabled:opacity-50"
-                  >
-                    {isExecuting ? "Verifying..." : "Verify & Lock Contract"}
-                  </button>
-                </div>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  value={transferAnswer}
+                  onChange={(e) => setTransferAnswer(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleVerifyTransfer();
+                  }}
+                  placeholder="Predicted return value (e.g. 80.8)"
+                  className="flex-1 font-mono text-[13px] px-3.5 py-2.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[4px] focus:outline-none focus:border-[#09090B]"
+                />
+                <button
+                  type="button"
+                  onClick={handleVerifyTransfer}
+                  disabled={isExecuting}
+                  className="px-5 py-2.5 bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px] transition-colors disabled:opacity-50"
+                >
+                  {isExecuting ? "Verifying..." : "Verify & Lock"}
+                </button>
               </div>
 
               {stepError && (
-                <div className="text-[12.5px] font-mono text-[#DC2626] flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                <div className="text-[12.5px] font-mono text-[#09090B] flex items-center gap-2">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0" />
                   <span>{stepError}</span>
                 </div>
               )}
             </div>
           )}
 
-          {/* STEP 4: Deterministic PR Intent Contract */}
           {step === 4 && (
-            <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-6 space-y-5">
+            <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E4E4E7]">
                 <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[#059669]">
-                    <Check className="w-3.5 h-3.5" />
-                    [04] Contract Locked & Persisted
+                  <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                    <span>Contract locked</span>
                   </div>
-                  <h2 className="font-sans font-semibold text-[22px] tracking-[-0.02em] text-[#0A0A0A]">
+                  <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
                     Deterministic PR Intent Contract
                   </h2>
-                  <p className="text-[13px] text-[#52525B]">
-                    Saved to <code className="font-mono text-[12px]">/api/spar</code> and your local session ledger on the Contracts page.
-                  </p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -1139,17 +1371,17 @@ export default function DemoPage() {
                     onClick={() => {
                       navigator.clipboard.writeText(contractSummaryMarkdown);
                       setCopiedContract(true);
-                      setTimeout(() => setCopiedContract(false), 2000);
+                      setTimeout(() => setCopiedContract(false), 1800);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E4E4E7] text-[12px] font-medium text-[#0A0A0A] hover:bg-[#FAFAFA] rounded-[4px]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[12px] font-medium text-[#09090B] hover:border-[#A1A1AA] rounded-[4px]"
                   >
-                    {copiedContract ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedContract ? "Copied" : "Copy Markdown"}
+                    {copiedContract ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedContract ? "Copied" : "Copy"}
                   </button>
                   <button
                     type="button"
                     onClick={downloadContract}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A0A0A] text-[12px] font-medium text-[#FFFFFF] hover:bg-[#27272A] rounded-[4px]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#18181B] text-[12px] font-medium text-[#FFFFFF] hover:bg-[#27272A] rounded-[4px]"
                   >
                     <Download className="w-3.5 h-3.5" />
                     JSON
@@ -1161,182 +1393,25 @@ export default function DemoPage() {
                 <pre className="whitespace-pre-wrap">{contractSummaryMarkdown}</pre>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={resetDrill}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E4E4E7] text-[13px] text-[#0A0A0A] hover:bg-[#FAFAFA] rounded-[4px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] text-[#09090B] hover:border-[#A1A1AA] rounded-[4px]"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Run Another
+                  Run another
                 </button>
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#059669] hover:bg-[#047857] text-[#FFFFFF] text-[13px] font-medium rounded-[4px]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px]"
                 >
-                  <span>View in Contracts Ledger</span>
+                  <span>View in Dashboard</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
           )}
-        </div>
-      ) : (
-        /* Intent Contract Builder Tab */
-        <div className="space-y-6">
-          <div className="space-y-3">
-            {contractProbes.map((probe, idx) => {
-              const v = contractVerdicts[probe.probeId] || { verdict: "INTENDED" as const };
-              const isIntended = v.verdict === "INTENDED";
-              return (
-                <div
-                  key={probe.probeId}
-                  className="border border-[#E4E4E7] bg-[#FFFFFF] p-5 space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E4E4E7]">
-                    <div>
-                      <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
-                        [0{idx + 1}] {probe.categoryLabel}
-                      </div>
-                      <p className="text-[13.5px] text-[#0A0A0A] mt-0.5">{probe.description}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setContractVerdicts((prev) => ({
-                            ...prev,
-                            [probe.probeId]: { ...prev[probe.probeId], verdict: "INTENDED" },
-                          }))
-                        }
-                        className={`px-3 py-1.5 text-[12px] font-medium border rounded-[4px] ${
-                          isIntended
-                            ? "bg-[#059669] border-[#059669] text-[#FFFFFF]"
-                            : "bg-[#FFFFFF] border-[#E4E4E7] text-[#0A0A0A]"
-                        }`}
-                      >
-                        Intended
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setContractVerdicts((prev) => ({
-                            ...prev,
-                            [probe.probeId]: { ...prev[probe.probeId], verdict: "DEFECT" },
-                          }))
-                        }
-                        className={`px-3 py-1.5 text-[12px] font-medium border rounded-[4px] ${
-                          !isIntended
-                            ? "bg-[#DC2626] border-[#DC2626] text-[#FFFFFF]"
-                            : "bg-[#FFFFFF] border-[#E4E4E7] text-[#0A0A0A]"
-                        }`}
-                      >
-                        Defect
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[12px]">
-                    <div className="p-3 bg-[#FAFAFA] border border-[#E4E4E7]">
-                      <div className="text-[10px] text-[#52525B]">INPUT</div>
-                      <div className="text-[#0A0A0A] mt-0.5">{probe.inputArgsJson}</div>
-                    </div>
-                    <div className="p-3 bg-[#FAFAFA] border border-[#E4E4E7]">
-                      <div className="text-[10px] text-[#52525B]">OBSERVED ({probe.executionMs}ms)</div>
-                      <div className={`mt-0.5 font-medium ${isIntended ? "text-[#059669]" : "text-[#DC2626]"}`}>
-                        {probe.actualOutputJson}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {!isIntended && (
-                      <input
-                        type="text"
-                        value={v.expected ?? ""}
-                        onChange={(e) =>
-                          setContractVerdicts((prev) => ({
-                            ...prev,
-                            [probe.probeId]: { ...prev[probe.probeId], expected: e.target.value },
-                          }))
-                        }
-                        placeholder="Required expected output"
-                        className="px-3 py-2 font-mono text-[12px] border border-[#DC2626]/40 bg-[#FEF2F2] text-[#0A0A0A] rounded-[4px]"
-                      />
-                    )}
-                    <input
-                      type="text"
-                      value={v.note ?? ""}
-                      onChange={(e) =>
-                        setContractVerdicts((prev) => ({
-                          ...prev,
-                          [probe.probeId]: { ...prev[probe.probeId], note: e.target.value },
-                        }))
-                      }
-                      placeholder="Business rule note"
-                      className={`px-3 py-2 text-[12.5px] border border-[#E4E4E7] bg-[#FAFAFA] text-[#0A0A0A] rounded-[4px] ${
-                        isIntended ? "sm:col-span-2" : ""
-                      }`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="border border-[#E4E4E7] bg-[#FFFFFF] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E4E4E7] bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 font-mono text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => setContractTab("test")}
-                  className={`pb-0.5 border-b ${
-                    contractTab === "test"
-                      ? "text-[#0A0A0A] border-[#0A0A0A] font-medium"
-                      : "text-[#52525B] border-transparent"
-                  }`}
-                >
-                  {activeContractBaseName}.spar.test.ts
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setContractTab("markdown")}
-                  className={`pb-0.5 border-b ${
-                    contractTab === "markdown"
-                      ? "text-[#0A0A0A] border-[#0A0A0A] font-medium"
-                      : "text-[#52525B] border-transparent"
-                  }`}
-                >
-                  PR Markdown
-                </button>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSaveContract}
-                  className="px-3 py-1.5 text-[12px] font-medium bg-[#059669] hover:bg-[#047857] text-[#FFFFFF] rounded-[4px]"
-                >
-                  {contractSaved ? "Saved to Contracts" : "Lock Intent Contract"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(
-                      contractTab === "test" ? generatedTest : generatedMarkdown
-                    );
-                    setCopiedTest(true);
-                    setTimeout(() => setCopiedTest(false), 2000);
-                  }}
-                  className="px-3 py-1.5 text-[12px] font-medium border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#FAFAFA] rounded-[4px]"
-                >
-                  {copiedTest ? "Copied" : "Copy"}
-                </button>
-              </div>
-            </div>
-            <pre className="bg-[#09090B] text-[#E4E4E7] p-4 font-mono text-[11.5px] leading-[1.6] overflow-x-auto max-h-96 code-scroll">
-              <code>{contractTab === "test" ? generatedTest : generatedMarkdown}</code>
-            </pre>
-          </div>
         </div>
       )}
     </div>

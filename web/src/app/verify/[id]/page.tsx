@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import Link from "next/link";
-import { Check, RotateCcw, ArrowRight, AlertTriangle } from "lucide-react";
+import { RotateCcw, ArrowRight } from "lucide-react";
 
 interface VerificationItem {
   id: string;
@@ -229,20 +229,19 @@ export default function VerifyCleanRoomPage({
           <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
             [ CLEAN-ROOM VERIFICATION ] · {data.id}
           </div>
-          <h1 className="font-sans font-semibold text-[24px] sm:text-[28px] tracking-[-0.03em] text-[#0A0A0A]">
+          <h1 className="font-sans font-semibold text-[24px] sm:text-[28px] tracking-[-0.03em] text-[#09090B]">
             Diagnose {data.functionName}()
           </h1>
           <div className="font-mono text-[12px] text-[#52525B]">
             {data.repo} · {data.file}
           </div>
         </div>
-        <div
-          className={`self-start sm:self-center font-mono text-[13px] font-medium px-3 py-1.5 border tabular-nums ${
-            timeLeft > 15
-              ? "border-[#E4E4E7] bg-[#FFFFFF] text-[#0A0A0A]"
-              : "border-[#DC2626]/40 bg-[#FEF2F2] text-[#DC2626]"
-          }`}
-        >
+        <div className="self-start sm:self-center inline-flex items-center gap-2 font-mono text-[13px] font-medium px-3 py-1.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] tabular-nums rounded-[4px]">
+          <span
+            className={`inline-block w-1.5 h-1.5 rounded-full ${
+              timeLeft > 15 ? "bg-[#16A34A]" : "bg-[#DC2626]"
+            }`}
+          />
           {timeLeft}s left
         </div>
       </div>
@@ -254,20 +253,21 @@ export default function VerifyCleanRoomPage({
             <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
               Oracle Specification
             </div>
-            <div className="font-mono text-[12px] text-[#0A0A0A]">
+            <div className="font-mono text-[12px] text-[#09090B]">
               {data.signature}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[12px]">
               <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA]">
                 <div className="text-[10px] text-[#52525B]">INPUT</div>
-                <div className="text-[#0A0A0A] mt-0.5">{data.defaultArgs}</div>
+                <div className="text-[#09090B] mt-0.5">{data.defaultArgs}</div>
               </div>
               <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA]">
                 <div className="text-[10px] text-[#52525B]">EXPECTED OUTPUT</div>
-                <div className="text-[#059669] font-medium mt-0.5">{data.expectedOutput}</div>
+                <div className="text-[#09090B] font-medium mt-0.5">{data.expectedOutput}</div>
               </div>
             </div>
-            <div className="text-[12px] text-[#DC2626] font-mono">
+            <div className="inline-flex items-center gap-2 text-[12px] text-[#09090B] font-mono">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
               Vitest: FAIL against the mutated implementation below.
             </div>
           </div>
@@ -288,9 +288,9 @@ export default function VerifyCleanRoomPage({
                     type="button"
                     onClick={() => setSelectedLine(lineNum)}
                     className={`w-full text-left flex items-center gap-4 px-4 py-1.5 transition-colors ${
-                      active
-                        ? "bg-[#DC2626]/20 text-[#FFFFFF] border-l-2 border-[#DC2626]"
-                        : "text-[#E4E4E7] hover:bg-[#18181B] border-l-2 border-transparent"
+                        active
+                          ? "bg-[#18181B] text-[#FFFFFF] border-l-2 border-[#DC2626]"
+                          : "text-[#E4E4E7] hover:bg-[#111113] border-l-2 border-transparent"
                     }`}
                   >
                     <span className="w-5 text-right select-none text-[#71717A] text-[11px] tabular-nums">
@@ -310,7 +310,7 @@ export default function VerifyCleanRoomPage({
                 <label className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B] block">
                   Selected Line
                 </label>
-                <div className="px-3 py-2 border border-[#E4E4E7] bg-[#FAFAFA] font-mono text-[12px] text-[#0A0A0A]">
+                <div className="px-3 py-2 border border-[#E4E4E7] bg-[#FAFAFA] font-mono text-[12px] text-[#09090B]">
                   {selectedLine ? `Line ${selectedLine}` : "Click a line above"}
                 </div>
               </div>
@@ -326,8 +326,8 @@ export default function VerifyCleanRoomPage({
                       onClick={() => setSelectedOp(op)}
                       className={`px-3 py-1.5 font-mono text-[12px] border rounded-[3px] transition-colors ${
                         selectedOp === op
-                          ? "bg-[#0A0A0A] border-[#0A0A0A] text-[#FFFFFF]"
-                          : "bg-[#FFFFFF] border-[#E4E4E7] text-[#0A0A0A] hover:border-[#0A0A0A]"
+                          ? "bg-[#18181B] border-[#18181B] text-[#FFFFFF]"
+                          : "bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B] hover:border-[#09090B]"
                       }`}
                     >
                       {op}
@@ -346,13 +346,13 @@ export default function VerifyCleanRoomPage({
                 value={explanation}
                 onChange={(e) => setExplanation(e.target.value)}
                 placeholder="Why does this operator fail the boundary input?"
-                className="w-full px-3 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] text-[#0A0A0A] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#0A0A0A]"
+                className="w-full px-3 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] text-[#09090B] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#09090B]"
               />
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 text-[12px] text-[#DC2626] font-mono">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <div className="flex items-center gap-2 text-[12px] text-[#09090B] font-mono">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -360,7 +360,7 @@ export default function VerifyCleanRoomPage({
             <button
               type="button"
               onClick={handleSubmit}
-              className="w-full py-2.5 bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px] transition-colors"
+              className="w-full py-2.5 bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px] transition-colors"
             >
               Submit Diagnosis
             </button>
@@ -370,11 +370,11 @@ export default function VerifyCleanRoomPage({
         <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-6 space-y-5">
           <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] pb-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase text-[#059669]">
-                <Check className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase text-[#52525B]">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
                 Challenge Complete
               </div>
-              <h2 className="font-sans font-semibold text-[22px] tracking-[-0.02em] text-[#0A0A0A]">
+              <h2 className="font-sans font-semibold text-[22px] tracking-[-0.02em] text-[#09090B]">
                 Deterministic PR Intent Contract
               </h2>
               <p className="font-mono text-[12px] text-[#52525B] tabular-nums">
@@ -384,7 +384,7 @@ export default function VerifyCleanRoomPage({
             <button
               type="button"
               onClick={reset}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E4E4E7] text-[12px] text-[#0A0A0A] hover:bg-[#FAFAFA] rounded-[4px]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E4E4E7] text-[12px] text-[#09090B] hover:bg-[#FAFAFA] rounded-[4px]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Retry
@@ -402,15 +402,20 @@ export default function VerifyCleanRoomPage({
             </div>
             <div>
               <span className="text-[#71717A]">mutated_line: </span>
-              <span className="text-[#FCA5A5]">
-                Line {data.mutatedLine} ({selectedLine === data.mutatedLine ? "matched" : `selected ${selectedLine}`})
-              </span>
+            <span className="text-[#E4E4E7]">
+              Line {data.mutatedLine} ({selectedLine === data.mutatedLine ? "matched" : `selected ${selectedLine}`})
+            </span>
             </div>
             <div>
               <span className="text-[#71717A]">operator: </span>
-              <span className={selectedOp === data.originalOp ? "text-[#86EFAC]" : "text-[#FCA5A5]"}>
-                {selectedOp} (expected {data.originalOp})
-              </span>
+            <span className="inline-flex items-center gap-1.5 text-[#E4E4E7]">
+              <span
+                className={`inline-block w-1.5 h-1.5 rounded-full ${
+                  selectedOp === data.originalOp ? "bg-[#16A34A]" : "bg-[#DC2626]"
+                }`}
+              />
+              {selectedOp} (expected {data.originalOp})
+            </span>
             </div>
             {data.diffSha256 && (
               <div className="break-all">
@@ -426,14 +431,14 @@ export default function VerifyCleanRoomPage({
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/demo"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#18181B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-medium rounded-[4px]"
             >
               <span>Run Full Demo</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link
               href="/dashboard"
-              className="px-4 py-2 border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#FAFAFA] text-[#0A0A0A] text-[13px] font-medium rounded-[4px]"
+              className="px-4 py-2 border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#FAFAFA] text-[#09090B] text-[13px] font-medium rounded-[4px]"
             >
               View Contracts
             </Link>
