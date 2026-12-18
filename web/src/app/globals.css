@@ -37,6 +37,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+code,
+pre,
+.font-mono {
+  font-variant-ligatures: none;
+}
+
 /* Restrained scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;

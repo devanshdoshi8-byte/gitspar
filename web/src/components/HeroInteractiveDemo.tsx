@@ -78,11 +78,11 @@ theorem boundary_100_discount_active :
 
       {/* Diff Frame (Obsidian #09090B reserved for code) */}
       <div className="bg-[#09090B] text-[#E4E4E7] font-mono text-[12px] leading-[1.6] overflow-x-auto code-scroll">
-        <div className="px-4 py-1.5 border-b border-[#27272A] text-[11px] text-[#A1A1AA] flex items-center justify-between">
-          <span>@@ -1,5 +1,8 @@ calculateTierDiscount</span>
-          <span className="text-[#059669]">ts-morph AST</span>
+        <div className="px-4 py-1.5 border-b border-[#27272A] text-[11px] text-[#A1A1AA] flex items-center justify-between gap-2 whitespace-nowrap">
+          <span className="truncate">@@ -1,5 +1,8 @@ calculateTierDiscount</span>
+          <span className="text-[#059669] shrink-0">ts-morph AST</span>
         </div>
-        <div className="py-2.5 min-w-[360px]">
+        <div className="py-2.5 min-w-[460px] whitespace-pre">
           <div className="px-4 flex gap-3 text-[#A1A1AA]">
             <span className="w-5 text-right select-none text-[#52525B]">1</span>
             <span>export function calculateTierDiscount(orderTotal: number, isStudent: boolean) &#123;</span>
