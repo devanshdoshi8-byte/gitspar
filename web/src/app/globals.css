@@ -7,13 +7,13 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --bg-canvas: #fafafa;
   --bg-surface: #ffffff;
-  --text-ink: #09090b;
+  --text-ink: #0a0a0a;
   --text-muted: #52525b;
   --border-hairline: #e4e4e7;
   --accent-primary: #18181b;
   --bg-obsidian: #09090b;
   --border-obsidian: #27272a;
-  --status-pass: #16a34a;
+  --status-pass: #059669;
   --status-fail: #dc2626;
 }
 

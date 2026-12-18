@@ -875,7 +875,7 @@ export default function DemoPage() {
                           <div className="flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
                             <span
                               className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
-                                isIntended ? "bg-[#16A34A]" : "bg-[#DC2626]"
+                                isIntended ? "bg-[#059669]" : "bg-[#DC2626]"
                               }`}
                             />
                             <span>
@@ -888,7 +888,7 @@ export default function DemoPage() {
                         </div>
 
                         {/* Subtle Segmented Toggle */}
-                        <div className="inline-flex border border-[#E4E4E7] bg-[#FFFFFF] p-0.5 rounded-[4px] shrink-0">
+                        <div className="inline-flex self-start sm:self-auto border border-[#E4E4E7] bg-[#FFFFFF] p-0.5 rounded-[4px] shrink-0">
                           <button
                             type="button"
                             onClick={() =>
@@ -1076,7 +1076,7 @@ export default function DemoPage() {
                   <span
                     className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
                       done
-                        ? "bg-[#16A34A]"
+                        ? "bg-[#059669]"
                         : active
                         ? "bg-[#18181B]"
                         : "bg-[#D4D4D8]"
@@ -1187,7 +1187,7 @@ export default function DemoPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#059669]" />
                     <span>Baseline passed · Mutant killed</span>
                   </div>
                   <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
@@ -1321,7 +1321,7 @@ export default function DemoPage() {
             <div className="max-w-2xl space-y-5">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#059669]" />
                   <span>Diagnosis approved ({serverData?.socraticEvaluation?.score ?? 92}/100)</span>
                 </div>
                 <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
@@ -1375,7 +1375,7 @@ export default function DemoPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E4E4E7]">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#52525B]">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#059669]" />
                     <span>Contract locked</span>
                   </div>
                   <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">

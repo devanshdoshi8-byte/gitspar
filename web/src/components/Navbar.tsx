@@ -28,7 +28,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#E4E4E7] bg-[#FAFAFA]">
-      <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center justify-center w-6 h-6 bg-[#18181B] text-[#FFFFFF] font-mono text-[10px] font-semibold leading-none rounded-[4px]">

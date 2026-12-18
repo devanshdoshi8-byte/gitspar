@@ -239,7 +239,7 @@ export default function VerifyCleanRoomPage({
         <div className="self-start sm:self-center inline-flex items-center gap-2 font-mono text-[13px] font-medium px-3 py-1.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] tabular-nums rounded-[4px]">
           <span
             className={`inline-block w-1.5 h-1.5 rounded-full ${
-              timeLeft > 15 ? "bg-[#16A34A]" : "bg-[#DC2626]"
+              timeLeft > 15 ? "bg-[#059669]" : "bg-[#DC2626]"
             }`}
           />
           {timeLeft}s left
@@ -371,7 +371,7 @@ export default function VerifyCleanRoomPage({
           <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] pb-4">
             <div className="space-y-1">
               <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase text-[#52525B]">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#059669]" />
                 Challenge Complete
               </div>
               <h2 className="font-sans font-semibold text-[22px] tracking-[-0.02em] text-[#09090B]">
@@ -411,7 +411,7 @@ export default function VerifyCleanRoomPage({
             <span className="inline-flex items-center gap-1.5 text-[#E4E4E7]">
               <span
                 className={`inline-block w-1.5 h-1.5 rounded-full ${
-                  selectedOp === data.originalOp ? "bg-[#16A34A]" : "bg-[#DC2626]"
+                  selectedOp === data.originalOp ? "bg-[#059669]" : "bg-[#DC2626]"
                 }`}
               />
               {selectedOp} (expected {data.originalOp})

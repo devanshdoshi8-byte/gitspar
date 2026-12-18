@@ -474,7 +474,7 @@ jobs:
                   </td>
                   <td className="py-3 px-4">
                     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2 py-0.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[3px]">
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#059669]" />
                       {rec.mode === "intent_contract" ? "intent_contract" : "mutation_drill"}
                     </span>
                   </td>
@@ -572,7 +572,7 @@ jobs:
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[#A1A1AA]">
                   <span>TYPE: Deterministic PR Intent Contract (unsigned SHA-256)</span>
                   <span className="inline-flex items-center gap-1.5 text-[#E4E4E7]">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#059669]" />
                     {selected.signatureMode === "ci-signed" ? "ci-signed" : "dev-local / digest"}
                   </span>
                 </div>
@@ -610,7 +610,7 @@ jobs:
                 <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA] text-[12px] text-[#09090B] flex items-center gap-2.5 rounded-[4px]">
                   <span
                     className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
-                      verifyResult.valid ? "bg-[#16A34A]" : "bg-[#DC2626]"
+                      verifyResult.valid ? "bg-[#059669]" : "bg-[#DC2626]"
                     }`}
                   />
                   <span>{verifyResult.reason}</span>

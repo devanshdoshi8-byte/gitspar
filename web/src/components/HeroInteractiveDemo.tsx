@@ -3,11 +3,25 @@
 import { useState } from "react";
 
 type Verdict = "defect" | "intended";
+type OutputTab = "vitest" | "lean4";
+
+const DIFF_LINES = [
+  { num: "01", kind: "ctx", code: "export function calculateTierDiscount(" },
+  { num: "02", kind: "ctx", code: "  orderTotal: number, isStudent: boolean" },
+  { num: "03", kind: "ctx", code: "): number {" },
+  { num: "04", kind: "del", code: "- if (orderTotal > 100) {" },
+  { num: "05", kind: "add", code: "+ if (orderTotal >= 100) {" },
+  { num: "06", kind: "ctx", code: "    return isStudent ? orderTotal * 0.8 : orderTotal * 0.9;" },
+  { num: "07", kind: "ctx", code: "  }" },
+  { num: "08", kind: "ctx", code: "  return orderTotal;" },
+  { num: "09", kind: "ctx", code: "}" },
+] as const;
 
 export function HeroInteractiveDemo() {
   const [verdict, setVerdict] = useState<Verdict>("defect");
+  const [outputTab, setOutputTab] = useState<OutputTab>("vitest");
 
-  const testSnippet =
+  const vitestSnippet =
     verdict === "defect"
       ? `import { describe, it, expect } from 'vitest';
 import { calculateTierDiscount } from './checkoutDiscount.js';
@@ -15,8 +29,7 @@ import { calculateTierDiscount } from './checkoutDiscount.js';
 describe('Intent Contract: calculateTierDiscount()', () => {
   // TODO: fix floating-point rounding
   it.fails('contract #3 [DEFECT]: round payout', () => {
-    // Observed: 80.80000000000001
-    // Expected: 80.8
+    // Observed: 80.80000000000001 | Expected: 80.8
     const result = calculateTierDiscount(101, true);
     expect(result).toEqual(80.8);
   });
@@ -32,91 +45,149 @@ describe('Intent Contract: calculateTierDiscount()', () => {
   });
 });`;
 
+  const leanSnippet =
+    verdict === "defect"
+      ? `-- GitSpar Formal Contract (cents model)
+def tierDiscountCents (total : Nat) (student : Bool) : Nat :=
+  if total >= 10000 then
+    if student then (total * 80) / 100 else (total * 90) / 100
+  else total
+
+-- Obligated by Human Intent verdict: DEFECT (round to cent)
+theorem discount_101_student_exact :
+    tierDiscountCents 10100 true = 8080 := by
+  decide`
+      : `-- GitSpar Formal Contract (boundary invariant)
+def tierDiscountCents (total : Nat) (student : Bool) : Nat :=
+  if total >= 10000 then
+    if student then (total * 80) / 100 else (total * 90) / 100
+  else total
+
+-- Obligated by Human Intent verdict: INTENDED (inclusive tier)
+theorem discount_threshold_monotone :
+    tierDiscountCents 10000 false <= 10000 := by
+  decide`;
+
   return (
-    <div className="border border-[#27272A] bg-[#09090B] rounded-[6px] overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#27272A]">
-      {/* Left Pane: 25-second Intent Contract Terminal */}
-      <div className="flex flex-col min-w-0">
-        <div className="px-4 py-2.5 border-b border-[#27272A] flex items-center justify-between gap-2 font-mono text-[11px] text-[#A1A1AA]">
-          <span className="truncate">terminal · 25s intent contract</span>
-          <span className="text-[#71717A] shrink-0 tabular-nums">risk 90/100</span>
-        </div>
-
-        <div className="p-4 sm:p-5 font-mono text-[12px] leading-[1.65] text-[#D4D4D8] space-y-4 flex-1">
-          <div className="space-y-1">
-            <div className="text-[#71717A]">$ npx gitspar examples/checkoutDiscount.ts</div>
-            <div className="text-[#A1A1AA]">
-              Target: <span className="text-[#FFFFFF]">calculateTierDiscount(orderTotal, isStudent)</span>
-            </div>
-            <div className="text-[#71717A]">
-              Probed 3 edge cases in 1.4ms
-            </div>
-          </div>
-
-          <div className="border-t border-[#27272A] pt-3.5 space-y-1.5">
-            <div className="flex items-center gap-2 text-[11px] text-[#A1A1AA]">
-              <span
-                className={`inline-block w-1.5 h-1.5 rounded-full ${
-                  verdict === "defect" ? "bg-[#DC2626]" : "bg-[#16A34A]"
-                }`}
-              />
-              <span>probe #3 · floating-point precision</span>
-            </div>
-            <div className="text-[#FFFFFF] whitespace-pre-wrap break-words">
-              calculateTierDiscount(101, true)
-            </div>
-            <div className="text-[#A1A1AA] tabular-nums">
-              =&gt; <span className="text-[#FFFFFF]">80.80000000000001</span>
-            </div>
-          </div>
-
-          <div className="pt-1 flex items-center justify-between gap-3 flex-wrap">
-            <span className="text-[11px] text-[#71717A]">Owner verdict:</span>
-            <div className="inline-flex border border-[#27272A] rounded-[4px] p-0.5 bg-[#111113]">
-              <button
-                type="button"
-                onClick={() => setVerdict("intended")}
-                className={`px-2.5 py-1 text-[11px] rounded-[3px] transition-colors ${
-                  verdict === "intended"
-                    ? "bg-[#FFFFFF] text-[#09090B] font-medium"
-                    : "text-[#A1A1AA] hover:text-[#FFFFFF]"
-                }`}
-              >
-                Intended
-              </button>
-              <button
-                type="button"
-                onClick={() => setVerdict("defect")}
-                className={`px-2.5 py-1 text-[11px] rounded-[3px] transition-colors ${
-                  verdict === "defect"
-                    ? "bg-[#FFFFFF] text-[#09090B] font-medium"
-                    : "text-[#A1A1AA] hover:text-[#FFFFFF]"
-                }`}
-              >
-                Defect
-              </button>
-            </div>
-          </div>
-        </div>
+    <div className="border border-[#27272A] bg-[#09090B] rounded-[6px] overflow-hidden min-w-0">
+      {/* Top Bar */}
+      <div className="px-4 py-2.5 border-b border-[#27272A] flex items-center justify-between gap-2 font-mono text-[11px] text-[#A1A1AA]">
+        <span className="truncate text-[#E4E4E7]">examples/checkoutDiscount.ts</span>
+        <span className="shrink-0 tabular-nums text-[#71717A]">
+          risk 90/100
+        </span>
       </div>
 
-      {/* Right Pane: Locked .spar.test.ts Output */}
-      <div className="flex flex-col min-w-0">
-        <div className="px-4 py-2.5 border-b border-[#27272A] flex items-center justify-between gap-2 font-mono text-[11px] text-[#A1A1AA]">
-          <span className="truncate text-[#FFFFFF]">checkoutDiscount.spar.test.ts</span>
-          <span className="inline-flex items-center gap-1.5 shrink-0 text-[#A1A1AA]">
+      {/* Realistic AI Diff Block */}
+      <div className="py-2 font-mono text-[11.5px] leading-[1.6] overflow-x-auto code-scroll border-b border-[#27272A]">
+        {DIFF_LINES.map((line) => {
+          const isAdd = line.kind === "add";
+          const isDel = line.kind === "del";
+          return (
+            <div
+              key={line.num}
+              className={`flex px-4 whitespace-pre ${
+                isAdd
+                  ? "bg-[#059669]/15 text-[#A7F3D0] border-l-2 border-[#059669]"
+                  : isDel
+                  ? "bg-[#DC2626]/15 text-[#FECACA] border-l-2 border-[#DC2626]"
+                  : "text-[#D4D4D8] border-l-2 border-transparent"
+              }`}
+            >
+              <span className="w-7 shrink-0 select-none text-[#52525B] tabular-nums">
+                {line.num}
+              </span>
+              <code>{line.code}</code>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Edge-Case Probe + 1-Click Human Intent Decision */}
+      <div className="px-4 py-3 border-b border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#111113]">
+        <div className="font-mono text-[11.5px] min-w-0 space-y-0.5">
+          <div className="flex items-center gap-2 text-[#A1A1AA] text-[10.5px] uppercase tracking-[0.06em]">
             <span
-              className={`inline-block w-1.5 h-1.5 rounded-full ${
-                verdict === "defect" ? "bg-[#DC2626]" : "bg-[#16A34A]"
+              className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
+                verdict === "defect" ? "bg-[#DC2626]" : "bg-[#059669]"
               }`}
             />
-            {verdict === "defect" ? "Defect locked" : "Intended locked"}
-          </span>
+            <span>edge probe #3</span>
+          </div>
+          <div className="text-[#FFFFFF] tabular-nums break-all">
+            calculateTierDiscount(101, true){" "}
+            <span className="text-[#71717A]">=&gt;</span>{" "}
+            <span className={verdict === "defect" ? "text-[#FCA5A5]" : "text-[#6EE7B7]"}>
+              80.80000000000001
+            </span>
+          </div>
         </div>
 
-        <pre className="p-4 sm:p-5 font-mono text-[11px] leading-[1.65] text-[#E4E4E7] overflow-x-auto code-scroll flex-1">
-          <code>{testSnippet}</code>
-        </pre>
+        <div className="inline-flex self-start sm:self-auto shrink-0 border border-[#27272A] rounded-[4px] p-0.5 bg-[#09090B]">
+          <button
+            type="button"
+            onClick={() => setVerdict("intended")}
+            className={`px-2.5 py-1 font-mono text-[11px] rounded-[3px] transition-colors ${
+              verdict === "intended"
+                ? "bg-[#FFFFFF] text-[#09090B] font-medium"
+                : "text-[#A1A1AA] hover:text-[#FFFFFF]"
+            }`}
+          >
+            Intended
+          </button>
+          <button
+            type="button"
+            onClick={() => setVerdict("defect")}
+            className={`px-2.5 py-1 font-mono text-[11px] rounded-[3px] transition-colors ${
+              verdict === "defect"
+                ? "bg-[#FFFFFF] text-[#09090B] font-medium"
+                : "text-[#A1A1AA] hover:text-[#FFFFFF]"
+            }`}
+          >
+            Defect
+          </button>
+        </div>
       </div>
+
+      {/* Compiled Output Tabs: .spar.test.ts | Lean 4 Proof */}
+      <div className="px-4 py-2 border-b border-[#27272A] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 font-mono text-[11px]">
+        <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+          <button
+            type="button"
+            onClick={() => setOutputTab("vitest")}
+            className={`pb-0.5 border-b transition-colors ${
+              outputTab === "vitest"
+                ? "text-[#FFFFFF] border-[#FFFFFF]"
+                : "text-[#71717A] border-transparent hover:text-[#D4D4D8]"
+            }`}
+          >
+            checkoutDiscount.spar.test.ts
+          </button>
+          <button
+            type="button"
+            onClick={() => setOutputTab("lean4")}
+            className={`pb-0.5 border-b transition-colors ${
+              outputTab === "lean4"
+                ? "text-[#FFFFFF] border-[#FFFFFF]"
+                : "text-[#71717A] border-transparent hover:text-[#D4D4D8]"
+            }`}
+          >
+            intent_contract.lean
+          </button>
+        </div>
+        <span className="inline-flex items-center gap-1.5 shrink-0 text-[#A1A1AA]">
+          <span
+            className={`inline-block w-1.5 h-1.5 rounded-full ${
+              verdict === "defect" ? "bg-[#DC2626]" : "bg-[#059669]"
+            }`}
+          />
+          {verdict === "defect" ? "Defect locked" : "Verified"}
+        </span>
+      </div>
+
+      <pre className="p-4 font-mono text-[11px] leading-[1.6] text-[#E4E4E7] overflow-x-auto code-scroll">
+        <code>{outputTab === "vitest" ? vitestSnippet : leanSnippet}</code>
+      </pre>
     </div>
   );
 }
