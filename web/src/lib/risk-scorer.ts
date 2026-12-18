@@ -1,3 +1,5 @@
+import { stripBasicTsTypes } from './intent-contract';
+
 export interface RiskScoreBreakdown {
   boundaryOperators: number;     // Up to +25
   sensitiveKeywords: number;     // Up to +30
@@ -61,7 +63,7 @@ export function scoreFunctionCode(
 
   if (matchedOps.length > 0) {
     breakdown.boundaryOperators = 25;
-    reasons.push(`Boundary operators detected: [${matchedOps.join(', ')}] (+25) — vulnerable to off-by-one errors`);
+    reasons.push(`Boundary operators detected: [${matchedOps.join(', ')}] (+25), vulnerable to off-by-one errors`);
   }
 
   // 2. Sensitive Business/Security Keywords (+30)
@@ -159,22 +161,66 @@ export function parseExportedFunctionsFromSource(sourceCode: string): FunctionRi
     const scored = scoreFunctionCode(fullCode, fnName, signature);
     scored.parameters = paramNames;
 
-    // Estimate sensible default arguments based on types
-    const defaultArgs = paramNames
-      .map((p) => {
-        const lower = p.toLowerCase();
-        if (lower.includes('total') || lower.includes('age') || lower.includes('count') || lower.includes('limit') || lower.includes('amount') || lower.includes('qty')) {
-          return '100';
-        }
-        if (lower.includes('is') || lower.includes('has') || lower.includes('enabled') || lower.includes('flag')) {
-          return 'false';
-        }
-        return '"test"';
-      })
-      .join(', ');
+    // Estimate sensible boundary-aware default arguments based on parameter types and body literals
+    const boundaryMatch = fullCode.match(/(?:>=|<=|===|!==|>|<)\s*(\d+(?:\.\d+)?)/g);
+    const nonZeroBoundaries = (boundaryMatch || [])
+      .map((s) => Number(s.replace(/^[><=!]+/, '').trim()))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const primaryBoundary = nonZeroBoundaries[0] ?? 100;
 
-    scored.defaultArgs = defaultArgs || '100, false';
-    scored.defaultExpected = returnType.includes('boolean') ? 'true' : returnType.includes('number') ? '90' : '"expected"';
+    const rawParamList = rawParams
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    let firstNumAssigned = false;
+    const inferredArgs: unknown[] = rawParamList.map((raw) => {
+      const [namePart, typePart = ''] = raw.split(':');
+      const lower = namePart.trim().toLowerCase();
+      const lowerType = typePart.trim().toLowerCase();
+      if (lowerType.includes('boolean') || lower.includes('is') || lower.includes('has') || lower.includes('enabled') || lower.includes('flag')) {
+        return false;
+      }
+      if (lowerType.includes('string')) {
+        return 'test';
+      }
+      if (lowerType.includes('number') || lower.includes('total') || lower.includes('age') || lower.includes('count') || lower.includes('limit') || lower.includes('amount') || lower.includes('qty')) {
+        if (!firstNumAssigned) {
+          firstNumAssigned = true;
+          return primaryBoundary;
+        }
+        return nonZeroBoundaries.length === 0 ? primaryBoundary : 2;
+      }
+      return 'test';
+    });
+
+    const defaultArgs =
+      inferredArgs.length > 0
+        ? inferredArgs.map((v) => JSON.stringify(v)).join(', ')
+        : '100, false';
+
+    let computedExpected: string | null = null;
+    try {
+      const cleanCode = stripBasicTsTypes(fullCode);
+      const runner = new Function(`${cleanCode}\nreturn typeof ${fnName} === 'function' ? ${fnName} : null;`)();
+      if (typeof runner === 'function') {
+        const res = runner(...inferredArgs);
+        if (typeof res === 'number' && Number.isFinite(res)) {
+          computedExpected = Number.isInteger(res) ? String(res) : Number(res.toFixed(4)).toString();
+        } else if (typeof res === 'boolean') {
+          computedExpected = String(res);
+        } else if (typeof res === 'string') {
+          computedExpected = JSON.stringify(res);
+        }
+      }
+    } catch {
+      // Fallback to return-type heuristic below
+    }
+
+    scored.defaultArgs = defaultArgs;
+    scored.defaultExpected =
+      computedExpected ??
+      (returnType.includes('boolean') ? 'true' : returnType.includes('number') ? '90' : '"expected"');
 
     results.push(scored);
   }

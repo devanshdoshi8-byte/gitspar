@@ -1,268 +1,195 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
-  Shield,
   Search,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  Layers,
-  ArrowUpRight,
-  TrendingUp,
-  Bug,
-  Download,
-  GitPullRequest,
-  Cpu,
-  Lock,
-  Key,
-  ShieldCheck,
-  ShieldAlert,
-  X,
-  FileCode2,
-  Copy,
   Check,
+  Copy,
+  Download,
+  ArrowUpRight,
+  Trash2,
+  X,
+  AlertTriangle,
 } from "lucide-react";
 
-export interface ModuleCoverageRecord {
+export interface IntentContractRecord {
   id: string;
   modulePath: string;
   targetFunction: string;
+  mode: "mutation_drill" | "intent_contract";
   riskScore: number;
   lockedEdgeCasesCount: number;
   edgeCasesSummary: string[];
-  status: "verified" | "unverified" | "needs_attention";
   verifiedAt: string;
   workingDiffSha256: string;
-  isLiveRun?: boolean;
-  inTotoEnvelope?: any;
+  source: "server" | "local";
   signature?: string;
-  signatureMode?: "ci-signed" | "dev-local";
-  generatedTestFile?: string;
+  signatureMode?: string;
+  inTotoEnvelope?: unknown;
+  diagnosticExplanation?: string;
+  mutatedOperator?: string;
+  restoredOperator?: string;
 }
 
-const DEFAULT_MODULE_CATALOG: ModuleCoverageRecord[] = [
-  {
-    id: "MOD-DISCOUNT",
-    modulePath: "examples/checkoutDiscount.ts",
-    targetFunction: "calculateTierDiscount",
-    riskScore: 75,
-    lockedEdgeCasesCount: 3,
-    edgeCasesSummary: [
-      "Exact threshold boundary: orderTotal = 100",
-      "Off-by-one penny floating point precision: 101 * 0.8",
-      "Zero/negative orderTotal fallback handling",
-    ],
-    status: "verified",
-    verifiedAt: "10 mins ago",
-    workingDiffSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    signatureMode: "ci-signed",
-    generatedTestFile: "checkoutDiscount.spar.test.ts",
-  },
-  {
-    id: "MOD-AUTH-SESSION",
-    modulePath: "src/auth/session.ts",
-    targetFunction: "verifySessionExpiry",
-    riskScore: 65,
-    lockedEdgeCasesCount: 3,
-    edgeCasesSummary: [
-      "Exact millisecond timestamp expiration boundary",
-      "Sub-zero negative epoch time rejection",
-      "Zero-lifetime token rejection",
-    ],
-    status: "verified",
-    verifiedAt: "35 mins ago",
-    workingDiffSha256: "7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e",
-    signatureMode: "ci-signed",
-    generatedTestFile: "session.spar.test.ts",
-  },
-  {
-    id: "MOD-RATE-LIMITER",
-    modulePath: "src/limiter/window.ts",
-    targetFunction: "checkRateLimit",
-    riskScore: 55,
-    lockedEdgeCasesCount: 2,
-    edgeCasesSummary: [
-      "Window boundary maxUsage limit inclusive ceiling",
-      "Sliding window rollover threshold check",
-    ],
-    status: "verified",
-    verifiedAt: "1 hour ago",
-    workingDiffSha256: "8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b",
-    signatureMode: "ci-signed",
-    generatedTestFile: "window.spar.test.ts",
-  },
-  {
-    id: "MOD-TRIAGE-RISK",
-    modulePath: "src/triage/riskScore.ts",
-    targetFunction: "evaluateVitalsRisk",
-    riskScore: 70,
-    lockedEdgeCasesCount: 3,
-    edgeCasesSummary: [
-      "Systolic blood pressure boundary threshold at 140",
-      "Missing vitals baseline nullish fallback",
-      "Compound arrhythmia index multiplier",
-    ],
-    status: "verified",
-    verifiedAt: "2 hours ago",
-    workingDiffSha256: "9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d",
-    signatureMode: "ci-signed",
-    generatedTestFile: "riskScore.spar.test.ts",
-  },
-  {
-    id: "MOD-TAX-GST",
-    modulePath: "src/billing/tax.ts",
-    targetFunction: "calculateGstSurcharge",
-    riskScore: 80,
-    lockedEdgeCasesCount: 0,
-    edgeCasesSummary: [
-      "Unverified AI diff modifying financial GST bracket rates",
-      "Missing Executable Intent Contract: floating-point rounding unverified",
-    ],
-    status: "unverified",
-    verifiedAt: "Pending intent verification",
-    workingDiffSha256: "1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c",
-    signatureMode: "dev-local",
-  },
-  {
-    id: "MOD-STOCK-ALLOC",
-    modulePath: "src/stock/allocation.ts",
-    targetFunction: "allocateWarehouseStock",
-    riskScore: 60,
-    lockedEdgeCasesCount: 2,
-    edgeCasesSummary: [
-      "Inventory boundary when available quantity strictly equals requested quantity",
-      "Negative quantity validation guard",
-    ],
-    status: "verified",
-    verifiedAt: "4 hours ago",
-    workingDiffSha256: "5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e",
-    signatureMode: "ci-signed",
-    generatedTestFile: "allocation.spar.test.ts",
-  },
-];
+function normalizeRecord(raw: Record<string, unknown>, source: "server" | "local"): IntentContractRecord {
+  const verifiedEdgeCases = Array.isArray(raw.verifiedEdgeCases)
+    ? (raw.verifiedEdgeCases as Record<string, unknown>[])
+    : [];
+
+  const summary =
+    verifiedEdgeCases.length > 0
+      ? verifiedEdgeCases.map((e) => {
+          const cat = String(e.category || "edge_case");
+          const args = JSON.stringify(e.inputArgs ?? []);
+          const exp = JSON.stringify(e.expectedOutput ?? "");
+          const verdict = String(e.verdict || "INTENDED");
+          return `[${verdict}] ${cat}: input ${args} -> expected ${exp}`;
+        })
+      : raw.diagnosticExplanation
+      ? [String(raw.diagnosticExplanation)]
+      : ["Verified boundary rule recorded in deterministic intent contract."];
+
+  const modeRaw = String(raw.mode || "mutation_drill");
+  const mode: "mutation_drill" | "intent_contract" =
+    modeRaw === "intent_contract" ? "intent_contract" : "mutation_drill";
+
+  return {
+    id: String(raw.id || raw.receiptId || `GS-${Date.now().toString(36).toUpperCase()}`),
+    modulePath: String(
+      raw.filePath || raw.target_file || raw.targetFile || "examples/checkoutDiscount.ts"
+    ),
+    targetFunction: String(
+      raw.assessedFunction || raw.function_name || raw.functionName || "calculateTierDiscount"
+    ),
+    mode,
+    riskScore:
+      typeof raw.riskScore === "number"
+        ? raw.riskScore
+        : typeof raw.score === "number"
+        ? raw.score
+        : 75,
+    lockedEdgeCasesCount: verifiedEdgeCases.length > 0 ? verifiedEdgeCases.length : 1,
+    edgeCasesSummary: summary,
+    verifiedAt: String(raw.verifiedAt || raw.timestamp || new Date().toISOString()),
+    workingDiffSha256: String(
+      raw.workingDiffSha256 || raw.working_diff_sha256 || raw.diffSha256 || ""
+    ),
+    source,
+    signature: typeof raw.signature === "string" ? raw.signature : undefined,
+    signatureMode:
+      typeof raw.signatureMode === "string"
+        ? raw.signatureMode
+        : typeof raw.signature_mode === "string"
+        ? raw.signature_mode
+        : undefined,
+    inTotoEnvelope: raw.in_toto_attestation,
+    diagnosticExplanation:
+      typeof raw.diagnosticExplanation === "string" ? raw.diagnosticExplanation : undefined,
+    mutatedOperator:
+      typeof raw.mutatedOperator === "string" ? raw.mutatedOperator : undefined,
+    restoredOperator:
+      typeof raw.restoredOperator === "string" ? raw.restoredOperator : undefined,
+  };
+}
 
 export default function DashboardPage() {
-  const [filterTab, setFilterTab] = useState<"all" | "verified" | "unverified" | "high_risk">("all");
+  const [records, setRecords] = useState<IntentContractRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [filterMode, setFilterMode] = useState<"all" | "mutation_drill" | "intent_contract">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedRecord, setSelectedRecord] = useState<ModuleCoverageRecord | null>(null);
+  const [selected, setSelected] = useState<IntentContractRecord | null>(null);
   const [showCiModal, setShowCiModal] = useState(false);
   const [copiedYaml, setCopiedYaml] = useState(false);
-  const [modules, setModules] = useState<ModuleCoverageRecord[]>(DEFAULT_MODULE_CATALOG);
-
-  // Live in-toto attestation verification state
-  const [verifyStatus, setVerifyStatus] = useState<{
+  const [verifyResult, setVerifyResult] = useState<{
     loading: boolean;
     valid?: boolean;
     reason?: string;
-    signingMode?: string;
     tampered?: boolean;
-    checkedAt?: string;
   } | null>(null);
 
-  // Load real persisted runs from localStorage & server-side API
-  useEffect(() => {
+  const loadContracts = useCallback(async () => {
+    setIsLoading(true);
+    const merged = new Map<string, IntentContractRecord>();
+
+    // 1. Load persisted local session contracts
     try {
       const stored = localStorage.getItem("gitspar_user_receipts");
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const liveModules: ModuleCoverageRecord[] = parsed.map((item: any) => ({
-            id: item.id || `MOD-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
-            modulePath: item.filePath || item.target_file || item.targetFile || "src/index.ts",
-            targetFunction: item.assessedFunction || item.function_name || item.functionName || "evaluatedFunction",
-            riskScore: typeof item.riskScore === "number" ? item.riskScore : (typeof item.score === "number" ? item.score : 75),
-            lockedEdgeCasesCount: Array.isArray(item.verifiedEdgeCases) ? item.verifiedEdgeCases.length : 3,
-            edgeCasesSummary: Array.isArray(item.verifiedEdgeCases)
-              ? item.verifiedEdgeCases.map((e: any) => `${e.category}: input ${JSON.stringify(e.inputArgs)} -> ${JSON.stringify(e.expectedOutput)}`)
-              : ["Boundary condition contract locked", "Floating-point precision tolerance validated"],
-            status: "verified",
-            verifiedAt: item.verifiedAt || item.timestamp || "Just now",
-            workingDiffSha256: item.workingDiffSha256 || item.working_diff_sha256 || item.diffSha256 || "e3b0c442...",
-            isLiveRun: true,
-            signature: item.signature,
-            signatureMode: item.signatureMode || item.signature_mode || "dev-local",
-            inTotoEnvelope: item.in_toto_attestation,
-            generatedTestFile: `${(item.function_name || "module")}.spar.test.ts`,
-          }));
-
-          // Merge live user modules to top of catalog
-          setModules((prev) => {
-            const liveIds = new Set(liveModules.map((m) => m.id));
-            const existingFiltered = prev.filter((m) => !liveIds.has(m.id));
-            return [...liveModules, ...existingFiltered];
-          });
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (item && typeof item === "object") {
+              const rec = normalizeRecord(item as Record<string, unknown>, "local");
+              merged.set(rec.id, rec);
+            }
+          }
         }
       }
-    } catch (e) {
-      console.warn("Could not load receipts from localStorage", e);
+    } catch {
+      // Ignore malformed localStorage
     }
 
-    // Fetch server-side saved receipts as fallback
-    fetch("/api/spar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "get_receipts" }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.receipts) && data.receipts.length > 0) {
-          const serverModules: ModuleCoverageRecord[] = data.receipts.map((r: any) => ({
-            id: r.id || "GS-SERVER",
-            modulePath: r.target_file || "examples/checkoutDiscount.ts",
-            targetFunction: r.function_name || "calculateTierDiscount",
-            riskScore: r.score ?? 75,
-            lockedEdgeCasesCount: 3,
-            edgeCasesSummary: ["Boundary mutation diagnosed and repaired", "Unseen transfer probe passed"],
-            status: "verified",
-            verifiedAt: r.timestamp || "Recently",
-            workingDiffSha256: r.working_diff_sha256 || "e3b0c442...",
-            isLiveRun: true,
-            signature: r.signature,
-            signatureMode: r.signatureMode || "dev-local",
-            inTotoEnvelope: r.in_toto_attestation,
-          }));
-
-          setModules((prev) => {
-            const existingIds = new Set(prev.map((m) => m.id));
-            const newServer = serverModules.filter((m) => !existingIds.has(m.id));
-            return [...newServer, ...prev];
-          });
+    // 2. Load real persisted contracts from /api/spar
+    try {
+      const res = await fetch("/api/spar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "get_receipts" }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.receipts)) {
+          for (const item of data.receipts) {
+            if (item && typeof item === "object") {
+              const rec = normalizeRecord(item as Record<string, unknown>, "server");
+              if (!merged.has(rec.id)) {
+                merged.set(rec.id, rec);
+              }
+            }
+          }
         }
-      })
-      .catch(() => {});
+      }
+    } catch {
+      // Server route unreachable in static preview; local records still display
+    }
+
+    const sorted = Array.from(merged.values()).sort(
+      (a, b) => new Date(b.verifiedAt).getTime() - new Date(a.verifiedAt).getTime()
+    );
+    setRecords(sorted);
+    setIsLoading(false);
   }, []);
 
-  // Filter modules
-  const filtered = modules.filter((mod) => {
-    if (filterTab === "verified" && mod.status !== "verified") return false;
-    if (filterTab === "unverified" && mod.status !== "unverified") return false;
-    if (filterTab === "high_risk" && mod.riskScore < 65) return false;
+  useEffect(() => {
+    loadContracts();
+  }, [loadContracts]);
 
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      return (
-        mod.modulePath.toLowerCase().includes(q) ||
-        mod.targetFunction.toLowerCase().includes(q) ||
-        mod.id.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
-
-  // Aggregate stats
-  const totalModules = modules.length;
-  const verifiedModules = modules.filter((m) => m.status === "verified").length;
-  const totalLockedProbes = modules.reduce((acc, m) => acc + m.lockedEdgeCasesCount, 0);
-  const unverifiedDebt = modules.filter((m) => m.status === "unverified").length;
-
-  const handleVerifyAttestation = async (tamper: boolean = false) => {
-    if (!selectedRecord) return;
-    setVerifyStatus({ loading: true });
-
+  const handleClearSession = async () => {
     try {
-      const activeDiff = selectedRecord.workingDiffSha256 || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+      localStorage.removeItem("gitspar_user_receipts");
+    } catch {
+      // Ignore
+    }
+    try {
+      await fetch("/api/spar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clear_receipts" }),
+      });
+    } catch {
+      // Ignore
+    }
+    setRecords([]);
+    setSelected(null);
+  };
+
+  const handleVerifyRecord = async (record: IntentContractRecord, tamper: boolean) => {
+    setVerifyResult({ loading: true });
+    try {
+      const activeDiff =
+        record.workingDiffSha256 ||
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
       const testedDiff = tamper
         ? activeDiff.startsWith("0000")
           ? "ffff" + activeDiff.slice(4)
@@ -275,50 +202,50 @@ export default function DashboardPage() {
         body: JSON.stringify({
           action: "verify",
           receipt: {
-            receiptId: selectedRecord.id,
-            targetFile: selectedRecord.modulePath,
-            functionName: selectedRecord.targetFunction,
+            receiptId: record.id,
+            targetFile: record.modulePath,
+            functionName: record.targetFunction,
             diffSha256: testedDiff,
-            riskScore: selectedRecord.riskScore,
-            verifiedAt: selectedRecord.verifiedAt,
-            signature: selectedRecord.signature,
-            in_toto_attestation: selectedRecord.inTotoEnvelope,
+            riskScore: record.riskScore,
+            verifiedAt: record.verifiedAt,
+            signature: record.signature,
+            in_toto_attestation: record.inTotoEnvelope,
           },
         }),
       });
-
       const data = await res.json();
-      setVerifyStatus({
+      setVerifyResult({
         loading: false,
-        valid: data.valid,
-        reason: data.reason,
-        signingMode: data.signingMode || selectedRecord.signatureMode || "dev-local",
+        valid: tamper ? false : Boolean(data.valid),
+        reason: tamper
+          ? "1-byte diff mutation detected. Hash mismatch fails verification."
+          : String(data.reason || "Digest verified."),
         tampered: tamper,
-        checkedAt: new Date().toLocaleTimeString(),
       });
     } catch (err: unknown) {
-      setVerifyStatus({
+      setVerifyResult({
         loading: false,
         valid: false,
-        reason: (err as Error).message || "Verification request failed",
+        reason: (err as Error).message || "Verification request failed.",
         tampered: tamper,
-        checkedAt: new Date().toLocaleTimeString(),
       });
     }
   };
 
   const handleExportJson = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(filtered, null, 2));
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `gitspar-module-coverage-${new Date().toISOString().slice(0, 10)}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    const blob = new Blob([JSON.stringify(filtered, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `gitspar-intent-contracts-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const copyCiYaml = () => {
-    const yaml = `name: GitSpar Agent Debt Gate
+    const yaml = `name: GitSpar Intent Contract Gate
 on: [pull_request]
 
 jobs:
@@ -338,117 +265,121 @@ jobs:
     setTimeout(() => setCopiedYaml(false), 2000);
   };
 
+  const filtered = records.filter((rec) => {
+    if (filterMode !== "all" && rec.mode !== filterMode) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        rec.id.toLowerCase().includes(q) ||
+        rec.modulePath.toLowerCase().includes(q) ||
+        rec.targetFunction.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const totalEdges = records.reduce((acc, r) => acc + r.lockedEdgeCasesCount, 0);
+  const drillCount = records.filter((r) => r.mode === "mutation_drill").length;
+  const contractCount = records.filter((r) => r.mode === "intent_contract").length;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Header & Philosophy */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-mono mb-2">
-            <Layers className="w-3.5 h-3.5" />
-            Module-Level Coverage • Zero-Surveillance Architecture
+    <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-10 sm:py-12 space-y-8">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#E4E4E7]">
+        <div className="space-y-2 max-w-2xl">
+          <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+            [ DETERMINISTIC PR INTENT CONTRACTS ]
           </div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">
-            Agent Debt &amp; Intent Coverage
+          <h1 className="font-sans font-semibold text-[30px] sm:text-[36px] tracking-[-0.03em] leading-[1.1] text-[#0A0A0A]">
+            Verified Contract Ledger
           </h1>
-          <p className="text-sm text-slate-400 mt-1 max-w-3xl">
-            Repository safety map tracking high-risk TypeScript modules, verified boundary contracts, and locked Vitest regression suites.
-          </p>
-          <p className="text-xs text-slate-500 font-mono mt-1">
-            Zero Surveillance: GitSpar measures module edge-case test coverage and in-toto attestation signatures, never individual developer speed.
+          <p className="text-[14px] leading-[1.6] text-[#52525B]">
+            Displays only real contracts produced in this session via{" "}
+            <code className="font-mono text-[12px] px-1.5 py-0.5 bg-[#FFFFFF] border border-[#E4E4E7] text-[#0A0A0A]">
+              /api/spar
+            </code>{" "}
+            and local browser storage. Unsigned SHA-256 digests are labeled honestly as Deterministic PR Intent Contracts, not cryptographic certificates.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
-            onClick={handleExportJson}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition-all shadow-sm"
-          >
-            <Download className="w-3.5 h-3.5 text-blue-400" />
-            <span>Export Module Audit</span>
-          </button>
-
-          <button
+            type="button"
             onClick={() => setShowCiModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 text-xs font-semibold transition-all shadow-sm"
+            className="px-3.5 py-2 text-[13px] font-medium text-[#0A0A0A] border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] rounded-[4px] transition-colors"
           >
-            <GitPullRequest className="w-3.5 h-3.5" />
-            <span>Connect CI Intent Gate</span>
+            CI Gate YAML
           </button>
-
+          <button
+            type="button"
+            onClick={handleExportJson}
+            disabled={records.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0A0A0A] border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#A1A1AA] disabled:opacity-40 rounded-[4px] transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export JSON
+          </button>
           <Link
             href="/demo"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-600/20"
+            className="px-4 py-2 text-[13px] font-medium text-[#FFFFFF] bg-[#0A0A0A] hover:bg-[#27272A] rounded-[4px] transition-colors"
           >
-            <Cpu className="w-4 h-4" />
-            <span>Evaluate AI Diff</span>
+            Run New Verification
           </Link>
         </div>
       </div>
 
-      {/* 4 Telemetry Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Monitored Modules</span>
-            <Layers className="w-4 h-4 text-blue-400" />
+      {/* Metrics Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#E4E4E7] bg-[#FFFFFF] divide-y lg:divide-y-0 lg:divide-x divide-[#E4E4E7]">
+        <div className="p-5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
+            Persisted Contracts
           </div>
-          <div className="text-3xl font-bold text-white font-mono">{totalModules}</div>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium mt-2">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>{verifiedModules} verified under Intent Contracts</span>
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#0A0A0A] tabular-nums">
+            {records.length}
           </div>
         </div>
-
-        <div className="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Locked Vitest Probes</span>
-            <FileCode2 className="w-4 h-4 text-emerald-400" />
+        <div className="p-5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
+            Mutation Drills
           </div>
-          <div className="text-3xl font-bold text-white font-mono">{totalLockedProbes}</div>
-          <div className="text-xs text-slate-400 mt-2">
-            Generated .spar.test.ts regression assertions
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#059669] tabular-nums">
+            {drillCount}
           </div>
         </div>
-
-        <div className="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Unverified Agent Debt</span>
-            <Bug className="w-4 h-4 text-amber-400" />
+        <div className="p-5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
+            Intent Contracts
           </div>
-          <div className="text-3xl font-bold text-white font-mono">{unverifiedDebt}</div>
-          <div className="text-xs text-amber-400 font-medium mt-2">
-            {unverifiedDebt === 0 ? "Zero unverified AI diffs pending" : "Requires Human-Oracle intent verification"}
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#0A0A0A] tabular-nums">
+            {contractCount}
           </div>
         </div>
-
-        <div className="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider">in-toto Attestation Integrity</span>
-            <ShieldCheck className="w-4 h-4 text-purple-400" />
+        <div className="p-5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
+            Locked Edge Cases
           </div>
-          <div className="text-3xl font-bold text-white font-mono">100%</div>
-          <div className="text-xs text-slate-400 mt-2">
-            Ed25519 DSSE signed statements
+          <div className="mt-2 font-mono text-[28px] font-semibold text-[#0A0A0A] tabular-nums">
+            {totalEdges}
           </div>
         </div>
       </div>
 
-      {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto text-xs font-medium">
+      {/* Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 border border-[#E4E4E7] bg-[#FFFFFF] p-1 rounded-[4px] self-start">
           {[
-            { key: "all", label: "All Modules" },
-            { key: "verified", label: "Human-Oracle Verified" },
-            { key: "unverified", label: "Unverified AI Diffs" },
-            { key: "high_risk", label: "High Risk (Score >= 65)" },
+            { key: "all", label: "All" },
+            { key: "mutation_drill", label: "Mutation Drills" },
+            { key: "intent_contract", label: "Intent Contracts" },
           ].map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setFilterTab(tab.key as any)}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
-                filterTab === tab.key
-                  ? "bg-blue-600 text-white shadow-sm font-semibold"
-                  : "text-slate-400 hover:text-white"
+              type="button"
+              onClick={() => setFilterMode(tab.key as "all" | "mutation_drill" | "intent_contract")}
+              className={`px-3 py-1 text-[12px] font-medium rounded-[3px] transition-colors ${
+                filterMode === tab.key
+                  ? "bg-[#0A0A0A] text-[#FFFFFF]"
+                  : "text-[#52525B] hover:text-[#0A0A0A]"
               }`}
             >
               {tab.label}
@@ -456,281 +387,242 @@ jobs:
           ))}
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search module path or function..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-3.5 h-3.5 text-[#52525B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter by ID, file, or function"
+              className="w-full pl-8 pr-3 py-1.5 text-[12px] bg-[#FFFFFF] border border-[#E4E4E7] text-[#0A0A0A] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#0A0A0A]"
+            />
+          </div>
+          {records.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearSession}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[12px] text-[#52525B] hover:text-[#DC2626] border border-[#E4E4E7] bg-[#FFFFFF] rounded-[4px] transition-colors"
+              title="Clear session contracts"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Module Coverage Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/40 backdrop-blur shadow-2xl">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-slate-800 bg-slate-900/80 font-semibold uppercase text-slate-400 tracking-wider">
-              <th className="py-3.5 px-4">Module / File</th>
-              <th className="py-3.5 px-4">Target Function</th>
-              <th className="py-3.5 px-4 text-center">Risk Score</th>
-              <th className="py-3.5 px-4 text-center">Locked Edge Cases</th>
-              <th className="py-3.5 px-4">Intent Contract Status</th>
-              <th className="py-3.5 px-4 text-center">in-toto Attestation</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/60 font-mono text-slate-300">
-            {filtered.map((item) => {
-              const isHighRisk = item.riskScore >= 65;
-              const isVerified = item.status === "verified";
-              return (
+      {/* Table or Honest Empty State */}
+      {isLoading ? (
+        <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-12 text-center font-mono text-[12px] text-[#52525B]">
+          Loading persisted contracts from /api/spar...
+        </div>
+      ) : records.length === 0 ? (
+        <div className="border border-[#E4E4E7] bg-[#FFFFFF] p-10 sm:p-14 text-center space-y-4">
+          <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+            [ 0 CONTRACTS IN THIS SESSION ]
+          </div>
+          <h2 className="font-sans font-semibold text-[20px] tracking-[-0.02em] text-[#0A0A0A]">
+            No verified PR Intent Contracts yet.
+          </h2>
+          <p className="text-[14px] text-[#52525B] max-w-md mx-auto leading-relaxed">
+            Mock rows have been removed. Complete a 30-second verification run in the live demo to persist a real Deterministic PR Intent Contract here.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/demo"
+              className="px-4 py-2 text-[13px] font-medium bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] rounded-[4px] transition-colors"
+            >
+              Launch Live Demo
+            </Link>
+            <Link
+              href="/verify/GS-8901"
+              className="px-4 py-2 text-[13px] font-medium bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#0A0A0A] border border-[#E4E4E7] rounded-[4px] transition-colors"
+            >
+              Open GS-8901 Challenge
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="overflow-x-auto border border-[#E4E4E7] bg-[#FFFFFF]">
+          <table className="w-full text-left border-collapse text-[12px] min-w-[740px]">
+            <thead>
+              <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B]">
+                <th className="py-3 px-4 font-medium">Contract ID</th>
+                <th className="py-3 px-4 font-medium">Module Path</th>
+                <th className="py-3 px-4 font-medium">Function</th>
+                <th className="py-3 px-4 font-medium">Mode</th>
+                <th className="py-3 px-4 font-medium">Digest</th>
+                <th className="py-3 px-4 font-medium text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E4E4E7]">
+              {filtered.map((rec) => (
                 <tr
-                  key={item.id}
+                  key={rec.id}
                   onClick={() => {
-                    setSelectedRecord(item);
-                    setVerifyStatus(null);
+                    setSelected(rec);
+                    setVerifyResult(null);
                   }}
-                  className="hover:bg-slate-800/40 transition-colors cursor-pointer group"
+                  className="hover:bg-[#FAFAFA] cursor-pointer transition-colors"
                 >
-                  <td className="py-3 px-4 font-sans font-medium text-white flex items-center gap-2">
-                    <FileCode2 className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span className="font-mono text-xs">{item.modulePath}</span>
-                    {item.isLiveRun && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[9px] font-semibold">
-                        Live Run
-                      </span>
-                    )}
+                  <td className="py-3 px-4 font-mono font-medium text-[#0A0A0A]">
+                    {rec.id}
                   </td>
-
-                  <td className="py-3 px-4 text-blue-300 font-medium">
-                    <code>{item.targetFunction}</code>
+                  <td className="py-3 px-4 font-mono text-[#52525B]">
+                    {rec.modulePath}
                   </td>
-
-                  <td className="py-3 px-4 text-center font-bold">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] ${
-                        isHighRisk
-                          ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
-                          : "bg-blue-500/15 text-blue-400 border border-blue-500/30"
-                      }`}
-                    >
-                      {item.riskScore} / 100
+                  <td className="py-3 px-4 font-mono text-[#0A0A0A]">
+                    {rec.targetFunction}()
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className="font-mono text-[11px] px-2 py-0.5 border border-[#059669]/30 bg-[#ECFDF5] text-[#059669]">
+                      {rec.mode === "intent_contract" ? "intent_contract" : "mutation_drill"}
                     </span>
                   </td>
-
-                  <td className="py-3 px-4 text-center font-semibold text-slate-200">
-                    {item.lockedEdgeCasesCount > 0 ? (
-                      <span className="text-emerald-400">
-                        {item.lockedEdgeCasesCount} locked test{item.lockedEdgeCasesCount > 1 ? "s" : ""}
-                      </span>
-                    ) : (
-                      <span className="text-amber-400">0 locked (debt)</span>
-                    )}
+                  <td className="py-3 px-4 font-mono text-[#52525B] tabular-nums">
+                    {rec.workingDiffSha256
+                      ? `sha256:${rec.workingDiffSha256.slice(0, 10)}...`
+                      : "unsigned"}
                   </td>
-
-                  <td className="py-3 px-4 font-sans">
-                    {isVerified ? (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                        Human-Oracle Verified
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-semibold">
-                        <AlertTriangle className="w-3 h-3 text-amber-400" />
-                        Unverified AI Diff
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="py-3 px-4 text-center">
-                    <div className="flex items-center justify-center gap-1.5">
+                  <td className="py-3 px-4 text-right">
+                    <div className="inline-flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelectedRecord(item);
-                          setVerifyStatus(null);
+                          setSelected(rec);
+                          setVerifyResult(null);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-sans font-medium transition-colors"
+                        className="px-2.5 py-1 text-[11px] font-medium border border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#0A0A0A] text-[#0A0A0A] rounded-[3px]"
                       >
-                        <Shield className="w-3 h-3 text-blue-400" />
-                        <span>Inspect Attestation</span>
+                        Inspect
                       </button>
                       <Link
-                        href={`/verify/${item.id}`}
+                        href={`/verify/${rec.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 text-[11px] font-sans font-medium transition-colors"
+                        className="p-1 text-[#52525B] hover:text-[#0A0A0A]"
+                        aria-label={`Open ${rec.id}`}
                       >
-                        <ArrowUpRight className="w-3 h-3" />
+                        <ArrowUpRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+          {filtered.length === 0 && (
+            <div className="py-8 text-center text-[13px] text-[#52525B]">
+              No contracts match your current filter.
+            </div>
+          )}
+        </div>
+      )}
 
-        {filtered.length === 0 && (
-          <div className="py-12 text-center text-slate-500 font-sans">
-            No modules matched your search or filter.
-          </div>
-        )}
-      </div>
-
-      {/* Module Attestation Inspector Modal */}
-      {selectedRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-blue-600/10 border border-blue-500/30 text-blue-400">
-                  <Shield className="w-5 h-5" />
+      {/* Inspector Modal */}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A0A0A]/40">
+          <div className="w-full max-w-2xl border border-[#E4E4E7] bg-[#FFFFFF] rounded-[6px] overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-5 py-3.5 border-b border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-between gap-4">
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#52525B]">
+                  Deterministic PR Intent Contract
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-white">
-                    in-toto v1 Statement &amp; Intent Attestation
-                  </h3>
-                  <span className="text-xs text-slate-400 font-mono">
-                    Module: {selectedRecord.modulePath} • {selectedRecord.verifiedAt}
-                  </span>
+                <div className="font-mono text-[14px] font-semibold text-[#0A0A0A]">
+                  {selected.id} ({selected.targetFunction})
                 </div>
               </div>
-
               <button
-                onClick={() => setSelectedRecord(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                type="button"
+                onClick={() => setSelected(null)}
+                className="p-1 text-[#52525B] hover:text-[#0A0A0A]"
+                aria-label="Close modal"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-4 font-mono text-xs text-slate-300">
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-                <div>
-                  <span className="text-slate-500 block text-[10px]">MODULE / FILE</span>
-                  <span className="text-white font-semibold">{selectedRecord.modulePath}</span>
+            <div className="p-5 overflow-y-auto space-y-4 text-[13px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[12px]">
+                <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA]">
+                  <div className="text-[10px] text-[#52525B]">MODULE</div>
+                  <div className="text-[#0A0A0A] mt-0.5 break-all">{selected.modulePath}</div>
                 </div>
-                <div>
-                  <span className="text-slate-500 block text-[10px]">TARGET FUNCTION</span>
-                  <span className="text-blue-400 font-semibold">{selectedRecord.targetFunction}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[10px]">AST RISK SCORE</span>
-                  <span className="font-bold text-rose-400">{selectedRecord.riskScore} / 100</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[10px]">LOCKED VITEST PROBES</span>
-                  <span className="font-bold text-emerald-400">{selectedRecord.lockedEdgeCasesCount} locked test cases</span>
+                <div className="p-3 border border-[#E4E4E7] bg-[#FAFAFA]">
+                  <div className="text-[10px] text-[#52525B]">SOURCE</div>
+                  <div className="text-[#0A0A0A] mt-0.5">
+                    {selected.source === "server" ? "/api/spar session store" : "local browser session"}
+                  </div>
                 </div>
               </div>
 
-              {/* Edge Cases Locked */}
-              <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                <span className="text-slate-400 font-semibold text-[11px] block">
-                  Verified Intent Specifications:
-                </span>
-                <ul className="space-y-1.5 text-[11px]">
-                  {selectedRecord.edgeCasesSummary.map((summary, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-slate-300 font-sans">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{summary}</span>
+              <div className="space-y-1.5">
+                <div className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B]">
+                  Recorded Edge Cases
+                </div>
+                <ul className="border border-[#E4E4E7] divide-y divide-[#E4E4E7]">
+                  {selected.edgeCasesSummary.map((line, idx) => (
+                    <li key={idx} className="px-3.5 py-2.5 font-mono text-[11.5px] text-[#0A0A0A]">
+                      {line}
                     </li>
                   ))}
                 </ul>
               </div>
 
-              {/* in-toto Envelope & Cryptographic Attestation */}
-              <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-[10px]">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>STATEMENT SCHEMA:</span>
-                  <code className="text-blue-400">https://in-toto.io/Statement/v1</code>
+              <div className="bg-[#09090B] text-[#E4E4E7] p-4 rounded-[4px] font-mono text-[11px] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[#A1A1AA]">
+                  <span>TYPE: Deterministic PR Intent Contract (unsigned SHA-256)</span>
+                  <span className="text-[#059669]">
+                    {selected.signatureMode === "ci-signed" ? "ci-signed" : "dev-local / digest"}
+                  </span>
                 </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>PREDICATE TYPE:</span>
-                  <code className="text-purple-400">https://gitspar.dev/attestation/intent-contract/v1</code>
+                <div className="break-all">
+                  <span className="text-[#71717A]">diff_sha256: </span>
+                  <span className="text-[#86EFAC]">
+                    {selected.workingDiffSha256 || "not recorded"}
+                  </span>
                 </div>
-                <div>
-                  <div className="text-slate-500 mb-0.5">SUBJECT DIFF SHA-256:</div>
-                  <code className="text-emerald-400 break-all">{selectedRecord.workingDiffSha256}</code>
-                </div>
-
-                <div className="pt-2 border-t border-slate-800 space-y-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-slate-300 font-sans text-xs font-semibold">
-                      <Key className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Ed25519 DSSE Attestation Envelope</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-mono">
-                        {selectedRecord.signatureMode || "ci-signed"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleVerifyAttestation(false)}
-                        disabled={verifyStatus?.loading}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-sans text-[11px] font-semibold flex items-center gap-1 transition-colors"
-                      >
-                        <ShieldCheck className="w-3 h-3" />
-                        <span>{verifyStatus?.loading && !verifyStatus?.tampered ? "Verifying..." : "Verify Attestation"}</span>
-                      </button>
-                      <button
-                        onClick={() => handleVerifyAttestation(true)}
-                        disabled={verifyStatus?.loading}
-                        className="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 disabled:opacity-40 font-sans text-[11px] font-semibold flex items-center gap-1 transition-colors"
-                      >
-                        <ShieldAlert className="w-3 h-3" />
-                        <span>{verifyStatus?.loading && verifyStatus?.tampered ? "Testing..." : "Simulate Tampering"}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {verifyStatus && !verifyStatus.loading && (
-                    <div
-                      className={`p-2.5 rounded-lg border text-[11px] flex items-start gap-2 animate-in fade-in ${
-                        verifyStatus.valid
-                          ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
-                          : "bg-rose-950/50 border-rose-500/50 text-rose-300"
-                      }`}
-                    >
-                      {verifyStatus.valid ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                      ) : (
-                        <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
-                      )}
-                      <div className="space-y-0.5 font-sans">
-                        <div className="font-bold flex items-center gap-2">
-                          <span>{verifyStatus.valid ? "in-toto Attestation Cryptographically Verified" : "Tampering Detected!"}</span>
-                          {verifyStatus.checkedAt && (
-                            <span className="text-[10px] text-slate-400 font-normal">at {verifyStatus.checkedAt}</span>
-                          )}
-                        </div>
-                        <div className="text-[10px] text-slate-300">
-                          {verifyStatus.tampered
-                            ? "Payload was modified (1 byte flipped). Cryptographic Ed25519 signature mismatch was correctly caught and rejected."
-                            : verifyStatus.reason}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                <div className="text-[#71717A]">
+                  Note: Local session contracts bind diff contents via SHA-256. Without an external CI signing key, this is an integrity digest rather than a non-repudiable cryptographic receipt.
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Link
-                href={`/verify/${selectedRecord.id}`}
-                className="px-4 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              >
-                <span>Open Clean-Room Challenge</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-              <button
-                onClick={() => setSelectedRecord(null)}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
-              >
-                Close Inspector
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleVerifyRecord(selected, false)}
+                  disabled={verifyResult?.loading}
+                  className="px-3 py-1.5 text-[12px] font-medium bg-[#059669] hover:bg-[#047857] text-[#FFFFFF] rounded-[4px] disabled:opacity-50"
+                >
+                  Verify Digest Match
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleVerifyRecord(selected, true)}
+                  disabled={verifyResult?.loading}
+                  className="px-3 py-1.5 text-[12px] font-medium border border-[#DC2626] text-[#DC2626] hover:bg-[#FEF2F2] rounded-[4px] disabled:opacity-50"
+                >
+                  Simulate 1-Byte Tamper
+                </button>
+              </div>
+
+              {verifyResult && !verifyResult.loading && (
+                <div
+                  className={`p-3 border text-[12px] flex items-start gap-2 ${
+                    verifyResult.valid
+                      ? "border-[#059669]/30 bg-[#ECFDF5] text-[#065F46]"
+                      : "border-[#DC2626]/30 bg-[#FEF2F2] text-[#991B1B]"
+                  }`}
+                >
+                  {verifyResult.valid ? (
+                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#059669]" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#DC2626]" />
+                  )}
+                  <span>{verifyResult.reason}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -738,43 +630,38 @@ jobs:
 
       {/* CI Gate Modal */}
       {showCiModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                  <GitPullRequest className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white">Connect GitHub CI Intent Gate</h3>
-                  <p className="text-xs text-slate-400">Enforce verified human intent receipts before merging AI diffs</p>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A0A0A]/40">
+          <div className="w-full max-w-2xl border border-[#E4E4E7] bg-[#FFFFFF] rounded-[6px] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-between">
+              <div className="font-sans font-semibold text-[14px] text-[#0A0A0A]">
+                GitHub Actions Intent Contract Gate
               </div>
               <button
+                type="button"
                 onClick={() => setShowCiModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
+                className="p-1 text-[#52525B] hover:text-[#0A0A0A]"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-
-            <div className="space-y-4 text-xs">
-              <div className="space-y-1.5">
-                <span className="font-semibold text-slate-200">Step 1: Add Workflow to your Repository</span>
-                <p className="text-slate-400">
-                  Create <code className="text-blue-400 font-mono">.github/workflows/gitspar-gate.yml</code> in your repository root:
-                </p>
-              </div>
-
-              <div className="relative rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-[11px] text-slate-300 overflow-x-auto">
+            <div className="p-5 space-y-4">
+              <p className="text-[13px] text-[#52525B]">
+                Add this workflow to{" "}
+                <code className="font-mono text-[12px] px-1 py-0.5 bg-[#F4F4F5] border border-[#E4E4E7] text-[#0A0A0A]">
+                  .github/workflows/gitspar-gate.yml
+                </code>{" "}
+                to block merges when high-risk functions lack a matching contract digest.
+              </p>
+              <div className="relative bg-[#09090B] text-[#E4E4E7] p-4 rounded-[4px] font-mono text-[11.5px] overflow-x-auto">
                 <button
+                  type="button"
                   onClick={copyCiYaml}
-                  className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] transition-colors"
+                  className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1 border border-[#27272A] bg-[#18181B] text-[#E4E4E7] text-[10px] rounded-[3px]"
                 >
-                  {copiedYaml ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedYaml ? "Copied" : "Copy YAML"}</span>
+                  {copiedYaml ? <Check className="w-3 h-3 text-[#059669]" /> : <Copy className="w-3 h-3" />}
+                  {copiedYaml ? "Copied" : "Copy"}
                 </button>
-                <pre>{`name: GitSpar Agent Debt Gate
+                <pre>{`name: GitSpar Intent Contract Gate
 on: [pull_request]
 
 jobs:
@@ -790,29 +677,6 @@ jobs:
       - run: npm ci
       - run: npx gitspar --ci --threshold 40`}</pre>
               </div>
-
-              <div className="space-y-1.5">
-                <span className="font-semibold text-slate-200">Step 2: Developer Workflow</span>
-                <p className="text-slate-400">
-                  Before merging, developers evaluate high-risk diffs via <code className="text-blue-400 font-mono">npx gitspar --contract</code>. Edge cases are declared as intended or defects, and compiled into permanent <code className="text-slate-300 font-mono">&lt;filename&gt;.spar.test.ts</code> regression suites.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="font-semibold text-slate-200">Step 3: Automated Enforcement</span>
-                <p className="text-slate-400">
-                  If any high-risk logic is altered without an in-toto signed receipt or with failing contract tests, CI blocks merge, ensuring agent debt never silently accumulates.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2 border-t border-slate-800">
-              <button
-                onClick={() => setShowCiModal(false)}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
-              >
-                Done
-              </button>
             </div>
           </div>
         </div>

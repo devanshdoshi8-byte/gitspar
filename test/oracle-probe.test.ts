@@ -128,6 +128,7 @@ describe('Executable Intent Contracts & JiT-Oracle Engine', () => {
     expect(parseExpectedValue('80.80')).toBe(80.8);
     expect(parseExpectedValue(' 100 ')).toBe(100);
     expect(parseExpectedValue('0')).toBe(0);
+    expect(Object.is(parseExpectedValue('-0'), 0)).toBe(true);
     expect(parseExpectedValue('')).toBe('');
     expect(parseExpectedValue('   ')).toBe('   ');
     expect(parseExpectedValue('true')).toBe(true);
@@ -207,6 +208,25 @@ describe('Executable Intent Contracts & JiT-Oracle Engine', () => {
     expect(markdown).toContain('Locked in `checkoutDiscount.spar.test.ts`');
     expect(markdown).not.toContain('<filename>');
     expect(markdown).toContain('Expected `80.8`');
+
+    const undefinedDefectMd = generatePrContractMarkdown({
+      functionName: 'calculateTierDiscount',
+      sourceFilePath: 'examples/checkoutDiscount.ts',
+      decisions: [
+        { probe: mockProbes[0], verdict: 'DEFECT', expectedOutput: undefined, intentNote: 'Needs review' },
+      ],
+    });
+    expect(undefinedDefectMd).not.toContain('Expected `undefined`');
+    expect(undefinedDefectMd).toContain('Expected `"CORRECTED_EXPECTATION"`');
+
+    const intendedFloatSuite = generateVitestRegressionSuite({
+      functionName: 'calculateTierDiscount',
+      sourceFilePath: 'examples/checkoutDiscount.ts',
+      decisions: [
+        { probe: mockProbes[0], verdict: 'INTENDED', intentNote: 'Verified float result' },
+      ],
+    });
+    expect(intendedFloatSuite).toContain('expect(result).toBeCloseTo(80.8, 4);');
   });
 
   it('probes examples/riskScore.ts cleanly', async () => {

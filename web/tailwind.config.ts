@@ -6,28 +6,25 @@ const config: Config = {
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
-  darkMode: "class",
   theme: {
     extend: {
       colors: {
-        background: "#0a0f1d",
-        foreground: "#f8fafc",
-        spar: {
-          navy: "#0f172a",
-          darker: "#090d16",
-          card: "#111827",
-          border: "#1e293b",
-          accent: "#2563eb",
-          accentHover: "#1d4ed8",
-          emerald: "#10b981",
-          emeraldBg: "#064e3b",
-          red: "#ef4444",
-          redBg: "#7f1d1d",
-          muted: "#94a3b8",
-        },
+        canvas: "#FAFAFA",
+        surface: "#FFFFFF",
+        ink: "#0A0A0A",
+        muted: "#52525B",
+        hairline: "#E4E4E7",
+        obsidian: "#09090B",
+        pass: "#059669",
+        fail: "#DC2626",
+      },
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
     },
   },
   plugins: [],
 };
+
 export default config;

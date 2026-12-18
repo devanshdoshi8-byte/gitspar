@@ -2,474 +2,491 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  Shield,
-  Terminal,
-  Check,
-  Copy,
-  ExternalLink,
-  Cpu,
-  ArrowRight,
-  AlertTriangle,
-  CheckCircle2,
-  GitPullRequest,
-  Fingerprint,
-  Zap,
-  Lock,
-  Code2,
-  Server,
-  HelpCircle,
-  FileCheck,
-  Flame,
-  Gauge,
-  Workflow,
-} from "lucide-react";
+import { Check, Copy, ArrowRight } from "lucide-react";
+import { HeroInteractiveDemo } from "@/components/HeroInteractiveDemo";
+import { InlineCodeText } from "@/components/InlineCodeText";
+
+const ARCHITECTURE_STEPS = [
+  {
+    index: "[01]",
+    title: "Schema-Bound Edge Probing",
+    summary:
+      "Targets high-blast-radius billing, auth, and state logic where AI defects cluster. Synthesizes boundary thresholds, zero baselines, and floating-point edge cases directly from TypeScript signatures.",
+    snippetLabel: "probe-target.ts",
+    snippet: `targets: ["discount", "tax", "auth", "limit", "balance"]
+vectors: [
+  { args: [100, false], kind: "inclusive_boundary" },
+  { args: [0, false],   kind: "zero_baseline" },
+  { args: [101, true],  kind: "ieee754_float" },
+]`,
+  },
+  {
+    index: "[02]",
+    title: "Un-Cheatable Human Intent Check",
+    summary:
+      "Asks one concrete business-intent question no LLM can guess from syntax alone. Hides the implementation body during the blind specification and mutates AST operators locally to verify comprehension.",
+    snippetLabel: "blind-oracle.cli",
+    snippet: `$ npx gitspar
+fn    calculateTierDiscount(orderTotal, isStudent)
+probe [100, false] => expected 90
+mut   >= flipped to > on line 2 (Vitest: RED)
+ask   Should orderTotal === 100 receive 10% off?`,
+  },
+  {
+    index: "[03]",
+    title: "Self-Hardening Output + Lean 4 Verification Moat",
+    summary:
+      "Compiles each human decision into a permanent `.spar.test.ts` regression test, records a deterministic SHA-256 PR Intent Contract, and pairs critical invariants with a Lean 4 formal proof contract.",
+    snippetLabel: "contract-output",
+    snippet: `out   checkoutDiscount.spar.test.ts  [locked]
+hash  .gitspar/receipt.json          [sha256]
+proof CheckoutDiscount.lean          [decide: ok]
+ci    exit 0 (deterministic intent contract)`,
+  },
+];
+
+const BENCHMARK_ROWS = [
+  {
+    metric: "Precision",
+    gitspar: "94.4%",
+    value: 94.4,
+    baseline: "66.7%",
+    baselineNote: "Code-visible LLM baseline",
+  },
+  {
+    metric: "Recall",
+    gitspar: "85.0%",
+    value: 85.0,
+    baseline: "66.7%",
+    baselineNote: "Code-visible LLM baseline",
+  },
+  {
+    metric: "F1 Score",
+    gitspar: "89.5%",
+    value: 89.5,
+    baseline: "66.7%",
+    baselineNote: "Code-visible LLM baseline",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "How does GitSpar fit alongside Cursor, Copilot, or Claude Code?",
+    a: "Those editors generate diffs quickly inside the IDE. GitSpar runs before push or in CI as a local verification gate. It probes the highest-risk functions in the diff, collects one human intent decision per edge case, and writes a permanent `.spar.test.ts` regression file.",
+  },
+  {
+    q: "Why does GitSpar avoid plain conversational chat quizzes?",
+    a: "A chat quiz can be pasted back into an LLM and answered in two seconds without verifying runtime behavior. GitSpar hides the body during oracle specification, flips relational AST operators (`>=` to `>`, `<=` to `<`) locally, and runs real assertions against the mutated function.",
+  },
+  {
+    q: "What is a Deterministic PR Intent Contract?",
+    a: "It is a JSON record binding your verified function behavior, edge-case decisions, and the SHA-256 hash of `git diff` against the merge base (`git merge-base origin/master HEAD`). If a single character changes after verification, the digest mismatch fails CI. When no external signing key is configured, it is honestly reported as an unsigned deterministic SHA-256 digest rather than a signed cryptographic certificate.",
+  },
+  {
+    q: "Does GitSpar upload source code to an external cloud?",
+    a: "No. AST parsing runs locally via `ts-morph` and the TypeScript compiler API, and tests execute inside your own Vitest runner or Node VM sandbox. There is zero telemetry and zero source upload.",
+  },
+];
 
 export default function LandingPage() {
   const [copied, setCopied] = useState(false);
-  const [activeFaq, setActiveFaq] = useState<number | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const copyCommand = () => {
+  const handleCopy = () => {
     navigator.clipboard.writeText("npx gitspar");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="flex flex-col gap-24 py-12 md:py-20">
-      {/* Hero Section */}
-      <section className="relative px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center flex flex-col items-center">
-        {/* Glow background */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-blue-600/20 via-blue-500/10 to-emerald-500/10 blur-[120px] rounded-full pointer-events-none -z-10" />
-
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-400 text-xs font-semibold mb-6 shadow-sm">
-          <Shield className="w-4 h-4 text-blue-400" />
-          <span>Verified Change Understanding</span>
-        </div>
-
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white max-w-4xl leading-[1.1]">
-          Verified Change Understanding for{" "}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400">
-            AI-Assisted Code
-          </span>
-        </h1>
-
-        <p className="mt-6 text-lg sm:text-xl text-slate-300 max-w-2xl font-normal leading-relaxed">
-          Verify that you understand your AI-assisted code changes through deterministic boundary mutation drills before you merge.
-        </p>
-
-        {/* Copyable Terminal Card */}
-        <div className="mt-8 w-full max-w-lg">
-          <div className="flex items-center justify-between px-4 py-3 bg-slate-900/90 border border-slate-800 rounded-xl shadow-2xl backdrop-blur">
-            <div className="flex items-center gap-3">
-              <span className="text-slate-500 font-mono text-sm select-none">$</span>
-              <code className="text-slate-100 font-mono text-sm font-medium">npx gitspar</code>
-            </div>
-            <button
-              onClick={copyCommand}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-all font-mono"
-              aria-label="Copy command"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* CTA Buttons */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            href="/demo"
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/30 transition-all hover:scale-[1.02] text-sm"
-          >
-            <Cpu className="w-4 h-4" />
-            <span>Try Live Simulator</span>
-            <ArrowRight className="w-4 h-4 ml-1" />
-          </Link>
-          <a
-            href="https://github.com/devanshdoshi8-byte/gitspar"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold transition-all hover:border-slate-600 text-sm"
-          >
-            <ExternalLink className="w-4 h-4" />
-            <span>View on GitHub</span>
-          </a>
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-900 text-slate-300 font-semibold transition-all text-sm"
-          >
-            <Gauge className="w-4 h-4 text-emerald-400" />
-            <span>Reviewer Dashboard</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* The Problem vs Solution Visual */}
-      <section id="problem" className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
-            Why Passing Tests Aren&apos;t Enough
-          </h2>
-          <p className="mt-3 text-slate-400 text-base max-w-2xl mx-auto">
-            AI makes generating code fast. GitSpar ensures you understand boundary conditions, edge cases, and failure modes before you commit.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Problem Card */}
-          <div className="relative rounded-2xl border border-red-500/20 bg-slate-900/50 p-6 sm:p-8 backdrop-blur overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400">
-                <AlertTriangle className="w-6 h-6" />
+    <div className="bg-[#FAFAFA] text-[#0A0A0A]">
+      {/* Asymmetric 2-Column Hero */}
+      <section className="border-b border-[#E4E4E7]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12 sm:py-16 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* Left Copy Column */}
+            <div className="lg:col-span-5 lg:pt-4 space-y-6">
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+                <span className="inline-block w-1.5 h-1.5 bg-[#059669]" />
+                <span>[ LOCAL AST VERIFICATION ]</span>
               </div>
-              <div>
-                <h3 className="text-xl font-bold text-white">Vibe-Coding Cognitive Debt</h3>
-                <span className="text-xs text-red-400 font-mono">The Comprehension Gap</span>
-              </div>
-            </div>
 
-            <p className="text-slate-300 text-sm leading-relaxed mb-6">
-              Developers hit Tab or &ldquo;Accept All&rdquo; on AI diffs without forming a mental execution model. When
-              boundary cases fail in production, debugging takes 10x longer because nobody knows how the logic works.
-            </p>
+              <h1 className="font-sans font-semibold text-[36px] sm:text-[48px] lg:text-[52px] leading-[1.06] tracking-[-0.03em] text-[#0A0A0A]">
+                Catch silent AI bugs before you merge.
+              </h1>
 
-            <ul className="space-y-3.5 text-sm text-slate-400">
-              <li className="flex items-start gap-2.5">
-                <span className="text-red-400 font-bold mt-0.5">✕</span>
-                <span>
-                  <strong>Hallucinated edge cases:</strong> Subtle off-by-one errors and unchecked boundary conditions.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="text-red-400 font-bold mt-0.5">✕</span>
-                <span>
-                  <strong>Conversational chat bypass:</strong> Users ask AI to explain the AI code, compounding false
-                  assumptions.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="text-red-400 font-bold mt-0.5">✕</span>
-                <span>
-                  <strong>Faux code reviews:</strong> Reviewers glaze over 800-line PRs and approve with &ldquo;LGTM&rdquo;.
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Solution Card */}
-          <div className="relative rounded-2xl border border-emerald-500/30 bg-slate-900/50 p-6 sm:p-8 backdrop-blur overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-white">Executable Mutation Testing</h3>
-                <span className="text-xs text-emerald-400 font-mono">Proof of Comprehension</span>
-              </div>
-            </div>
-
-            <p className="text-slate-300 text-sm leading-relaxed mb-6">
-              GitSpar creates an independent oracle probe from function signatures and injects live AST mutations into
-              your code. You must independently diagnose and repair the defect against Vitest before shipping.
-            </p>
-
-            <ul className="space-y-3.5 text-sm text-slate-300">
-              <li className="flex items-start gap-2.5">
-                <Check className="w-5 h-5 text-emerald-400 shrink-0" />
-                <span>
-                  <strong>Blind Independent Oracle:</strong> Prompts you for input/output without showing implementation body.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-5 h-5 text-emerald-400 shrink-0" />
-                <span>
-                  <strong>AST Boundary Mutation:</strong> Flips comparison operators (<code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">&gt;=</code>, <code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">&lt;=</code>, <code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">===</code>) to verify you detect edge behavior.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-5 h-5 text-emerald-400 shrink-0" />
-                <span>
-                  <strong>Signed Verification Receipt:</strong> Binds base commit SHA and working diff SHA-256 into <code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">.gitspar/receipt.json</code>.
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* 4-Step Interactive Loop Visualizer */}
-      <section id="how-it-works" className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Workflow className="w-3.5 h-3.5" />
-            Diagnostic Loop
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
-            How GitSpar Enforces True Understanding
-          </h2>
-          <p className="mt-3 text-slate-400 text-base max-w-2xl mx-auto">
-            Zero cloud backend required. Runs completely locally inside your repository using your existing Vitest test
-            runner.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Step 1 */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 flex flex-col justify-between hover:border-slate-700 transition-all hover:-translate-y-1">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-600/20 text-blue-400 border border-blue-500/20">
-                  STEP 01
-                </span>
-                <Fingerprint className="w-5 h-5 text-blue-400" />
-              </div>
-              <h4 className="text-base font-bold text-white mb-2">Working-Tree Fingerprinting</h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Computes a SHA-256 fingerprint over your uncommitted git diff and records the base commit SHA. Ensures
-                drills cannot be solved for stale code.
+              <p className="text-[16px] leading-[1.6] text-[#52525B] max-w-[44ch]">
+                GitSpar probes high-risk AI-written functions, asks one concrete intent question, and compiles your decision into a permanent Vitest regression test and Lean 4 contract.
               </p>
-            </div>
-            <div className="mt-6 pt-4 border-t border-slate-800/80 font-mono text-[11px] text-blue-300">
-              sha256(git diff origin/master)
-            </div>
-          </div>
 
-          {/* Step 2 */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 flex flex-col justify-between hover:border-slate-700 transition-all hover:-translate-y-1">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-600/20 text-indigo-400 border border-indigo-500/20">
-                  STEP 02
-                </span>
-                <Code2 className="w-5 h-5 text-indigo-400" />
-              </div>
-              <h4 className="text-base font-bold text-white mb-2">Blind Independent Oracle</h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Presents you with solely the function signature (e.g. <code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">calculateDiscount(total, isStudent)</code>). You specify
-                boundary inputs and expected output blind to the body.
-              </p>
-            </div>
-            <div className="mt-6 pt-4 border-t border-slate-800/80 font-mono text-[11px] text-indigo-300">
-              oracle([100, false]) =&gt; 90
-            </div>
-          </div>
-
-          {/* Step 3 */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 flex flex-col justify-between hover:border-slate-700 transition-all hover:-translate-y-1">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-600/20 text-amber-400 border border-amber-500/20">
-                  STEP 03
-                </span>
-                <Flame className="w-5 h-5 text-amber-400" />
-              </div>
-              <h4 className="text-base font-bold text-white mb-2">AST Mutation Drill</h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                ts-morph parses the AST, flips a critical boundary comparison (<code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">&gt;=</code> to <code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">&gt;</code>), runs Vitest (must fail
-                RED), and tests your diagnosis on line repair.
-              </p>
-            </div>
-            <div className="mt-6 pt-4 border-t border-slate-800/80 font-mono text-[11px] text-amber-300">
-              vitest run temp_mutant.ts ✖ FAIL
-            </div>
-          </div>
-
-          {/* Step 4 */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 flex flex-col justify-between hover:border-slate-700 transition-all hover:-translate-y-1">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-400 border border-emerald-500/20">
-                  STEP 04
-                </span>
-                <FileCheck className="w-5 h-5 text-emerald-400" />
-              </div>
-              <h4 className="text-base font-bold text-white mb-2">Verifiable PR Receipt</h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Generates a cryptographically bound <code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">.gitspar/receipt.json</code> and Markdown table for your PR. CI enforces
-                instant check pass or rejection.
-              </p>
-            </div>
-            <div className="mt-6 pt-4 border-t border-slate-800/80 font-mono text-[11px] text-emerald-300">
-              PR_RECEIPT.md &amp; exit 0 in CI
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Comparison Table */}
-      <section id="differentiation" className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
-            How GitSpar Compares
-          </h2>
-          <p className="mt-3 text-slate-400 text-base max-w-2xl mx-auto">
-            Why executable mutation testing provides stronger verification than chat quizzes or coverage metrics.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/40 backdrop-blur shadow-2xl">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/80 text-xs font-semibold uppercase text-slate-300">
-                <th className="py-4 px-6">Evaluation Dimension</th>
-                <th className="py-4 px-6 text-blue-400 bg-blue-950/30 border-x border-blue-900/40">
-                  GitSpar (Executable)
-                </th>
-                <th className="py-4 px-6 text-slate-400">Conversational Quiz (PR Guard / Own Your Diff)</th>
-                <th className="py-4 px-6 text-slate-400">Benchmark Sandbox (PraxisAI / Codritium)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60 font-normal text-slate-300">
-              <tr className="hover:bg-slate-800/20 transition-colors">
-                <td className="py-4 px-6 font-semibold text-white">Comprehension Verification Mechanism</td>
-                <td className="py-4 px-6 text-emerald-400 bg-blue-950/20 border-x border-blue-900/30 font-medium">
-                  Executable AST mutation + Vitest runner
-                </td>
-                <td className="py-4 px-6 text-slate-400">LLM conversational multiple-choice quiz</td>
-                <td className="py-4 px-6 text-slate-400">Pre-canned static benchmark problems</td>
-              </tr>
-              <tr className="hover:bg-slate-800/20 transition-colors">
-                <td className="py-4 px-6 font-semibold text-white">Resistance to AI Cheating</td>
-                <td className="py-4 px-6 text-emerald-400 bg-blue-950/20 border-x border-blue-900/30 font-medium">
-                  High (Blind oracle + dynamic operator mutation)
-                </td>
-                <td className="py-4 px-6 text-red-400">Zero (User pastes quiz back into ChatGPT)</td>
-                <td className="py-4 px-6 text-amber-400">Moderate (Dataset contamination risk)</td>
-              </tr>
-              <tr className="hover:bg-slate-800/20 transition-colors">
-                <td className="py-4 px-6 font-semibold text-white">Cloud Dependency &amp; Setup Cost</td>
-                <td className="py-4 px-6 text-emerald-400 bg-blue-950/20 border-x border-blue-900/30 font-medium">
-                  Zero cloud setup (<code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">npx gitspar</code> in local repo)
-                </td>
-                <td className="py-4 px-6 text-slate-400">Requires SaaS server &amp; OpenAI API keys</td>
-                <td className="py-4 px-6 text-slate-400">Requires dedicated cloud VM sandboxes</td>
-              </tr>
-              <tr className="hover:bg-slate-800/20 transition-colors">
-                <td className="py-4 px-6 font-semibold text-white">Cryptographic PR Gatekeeping</td>
-                <td className="py-4 px-6 text-emerald-400 bg-blue-950/20 border-x border-blue-900/30 font-medium">
-                  SHA-256 diff binding to base commit
-                </td>
-                <td className="py-4 px-6 text-red-400">None (Informational PR comment only)</td>
-                <td className="py-4 px-6 text-slate-400">External dashboard link</td>
-              </tr>
-              <tr className="hover:bg-slate-800/20 transition-colors">
-                <td className="py-4 px-6 font-semibold text-white">Feedback Loop Latency</td>
-                <td className="py-4 px-6 text-emerald-400 bg-blue-950/20 border-x border-blue-900/30 font-medium">
-                  &lt; 5 seconds locally
-                </td>
-                <td className="py-4 px-6 text-slate-400">15-30s LLM roundtrip</td>
-                <td className="py-4 px-6 text-slate-400">1-3 minutes VM boot</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Architecture & FAQ Section */}
-      <section id="faq" className="px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold uppercase tracking-wider mb-3">
-            <HelpCircle className="w-3.5 h-3.5 text-blue-400" />
-            System Architecture &amp; Insights
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
-            Frequently Asked Technical Questions
-          </h2>
-        </div>
-
-        <div className="space-y-4">
-          {[
-            {
-              q: "How does GitSpar work alongside AI editors like Cursor, Copilot, and Antigravity?",
-              a: (
-                <span>
-                  AI editors like Cursor, GitHub Copilot, and Antigravity are creation tools designed for high-velocity code generation inside the IDE. GitSpar serves as a local verification gate that runs before push (or in CI). Just as Git and Vitest complement IDE code writing, GitSpar ensures that code generated with AI assistance is fully understood, diagnosed, and tested before merging.
-                </span>
-              ),
-            },
-            {
-              q: "Why are executable AST mutations superior to conversational quizzes?",
-              a: (
-                <span>
-                  Text-based quizzes can be copied and solved by an LLM in 2 seconds without the developer learning anything. Executable mutations require understanding actual runtime behavior: an isolated Vitest test suite executes your blind input expectations, introduces a precise AST boundary flip, and validates that you can locate and repair the failing branch.
-                </span>
-              ),
-            },
-            {
-              q: "How does GitSpar ensure the developer didn't modify code after verifying?",
-              a: (
-                <span>
-                  GitSpar computes a cryptographic SHA-256 hash of the exact git diff between your working tree and the merge base commit (<code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">git merge-base origin/master HEAD</code>). This hash is embedded into <code className="font-mono text-xs bg-slate-100 text-slate-900 px-1.5 py-0.5 rounded border border-slate-200">.gitspar/receipt.json</code>. If a single character is altered after verification, CI recalculates the diff hash and fails immediately.
-                </span>
-              ),
-            },
-            {
-              q: "Does GitSpar send our proprietary source code to any third-party cloud?",
-              a: (
-                <span>
-                  No. GitSpar is 100% local and open-source. AST analysis is performed using ts-morph, and test execution runs on your local Vitest instance. There are zero external API calls, zero telemetry tracking, and zero data leakage.
-                </span>
-              ),
-            },
-          ].map((item, index) => (
-            <div
-              key={index}
-              className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden transition-all"
-            >
-              <button
-                onClick={() => setActiveFaq(activeFaq === index ? null : index)}
-                className="w-full px-6 py-4 text-left flex items-center justify-between text-base font-semibold text-white hover:text-blue-300 transition-colors"
-              >
-                <span>{item.q}</span>
-                <span className="text-slate-400 font-mono text-lg">{activeFaq === index ? "−" : "+"}</span>
-              </button>
-              {activeFaq === index && (
-                <div className="px-6 pb-5 text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
-                  {item.a}
+              {/* Copyable CLI Pill */}
+              <div className="max-w-sm border border-[#E4E4E7] bg-[#FFFFFF] rounded-[4px] flex items-center justify-between pl-3.5 pr-1.5 py-1.5">
+                <div className="flex items-center gap-2.5 font-mono text-[13px] min-w-0">
+                  <span className="text-[#52525B] select-none">$</span>
+                  <code className="text-[#0A0A0A] font-medium truncate">
+                    npx gitspar
+                  </code>
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] border border-[#E4E4E7] bg-[#FAFAFA] hover:bg-[#F4F4F5] text-[#0A0A0A] rounded-[3px] transition-colors shrink-0"
+                  aria-label="Copy npx gitspar command"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#059669]" />
+                      <span className="text-[#059669]">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-[#52525B]" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Dual Actions */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/demo"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] text-[14px] font-medium rounded-[4px] transition-colors"
+                >
+                  <span>Try Live Demo</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <a
+                  href="https://github.com/devanshdoshi8-byte/gitspar"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#0A0A0A] border border-[#E4E4E7] hover:border-[#A1A1AA] text-[14px] font-medium rounded-[4px] transition-colors"
+                >
+                  <span>View GitHub</span>
+                </a>
+              </div>
+
+              {/* Grounded Metadata Line */}
+              <div className="pt-4 border-t border-[#E4E4E7] grid grid-cols-3 gap-4 font-mono">
+                <div>
+                  <div className="text-[18px] font-semibold text-[#0A0A0A] tabular-nums">
+                    94.4%
+                  </div>
+                  <div className="text-[11px] text-[#52525B]">Precision</div>
+                </div>
+                <div>
+                  <div className="text-[18px] font-semibold text-[#0A0A0A] tabular-nums">
+                    89.5%
+                  </div>
+                  <div className="text-[11px] text-[#52525B]">F1 Score</div>
+                </div>
+                <div>
+                  <div className="text-[18px] font-semibold text-[#0A0A0A] tabular-nums">
+                    n = 40
+                  </div>
+                  <div className="text-[11px] text-[#52525B]">Finance suite</div>
+                </div>
+              </div>
             </div>
-          ))}
+
+            {/* Right Interactive Product Window */}
+            <div className="lg:col-span-7 min-w-0">
+              <HeroInteractiveDemo />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Bottom CTA Banner */}
-      <section className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-r from-blue-900/30 via-slate-900 to-blue-950/40 p-8 sm:p-12 text-center relative overflow-hidden shadow-2xl">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">
-            Ready to Verify Your AI-Assisted Code?
-          </h2>
-          <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto mb-8">
-            Experience the clean-room mutation simulator right in your browser, or run the zero-install CLI in your
-            repository today.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
+      {/* Numbered 3-Step Architecture */}
+      <section id="architecture" className="border-b border-[#E4E4E7] bg-[#FFFFFF]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
+          <div className="max-w-2xl mb-12 space-y-3">
+            <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+              [ ARCHITECTURE ]
+            </div>
+            <h2 className="font-sans font-semibold text-[28px] sm:text-[36px] leading-[1.12] tracking-[-0.03em] text-[#0A0A0A]">
+              Three deterministic stages from AI diff to locked contract.
+            </h2>
+            <p className="text-[15px] leading-[1.6] text-[#52525B]">
+              Runs locally against TypeScript ASTs and Vitest. No sign-in required to evaluate a change.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 border border-[#E4E4E7] divide-y lg:divide-y-0 lg:divide-x divide-[#E4E4E7]">
+            {ARCHITECTURE_STEPS.map((step) => (
+              <div
+                key={step.index}
+                className="flex flex-col justify-between bg-[#FFFFFF] p-6 sm:p-7 gap-6"
+              >
+                <div className="space-y-3">
+                  <div className="font-mono text-[12px] font-medium text-[#059669] tabular-nums">
+                    {step.index}
+                  </div>
+                  <h3 className="font-sans font-semibold text-[18px] tracking-[-0.02em] text-[#0A0A0A]">
+                    {step.title}
+                  </h3>
+                  <p className="text-[14px] leading-[1.6] text-[#52525B]">
+                    <InlineCodeText text={step.summary} />
+                  </p>
+                </div>
+
+                <div className="bg-[#09090B] rounded-[4px] overflow-hidden border border-[#27272A]">
+                  <div className="px-3 py-1.5 border-b border-[#27272A] font-mono text-[10px] text-[#A1A1AA]">
+                    {step.snippetLabel}
+                  </div>
+                  <pre className="p-3 font-mono text-[11px] leading-[1.55] text-[#E4E4E7] overflow-x-auto code-scroll">
+                    <code>{step.snippet}</code>
+                  </pre>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Verified Benchmark Section */}
+      <section id="benchmarks" className="border-b border-[#E4E4E7] bg-[#FAFAFA]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-5 space-y-4">
+              <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+                [ BENCHMARK ]
+              </div>
+              <h2 className="font-sans font-semibold text-[28px] sm:text-[36px] leading-[1.12] tracking-[-0.03em] text-[#0A0A0A]">
+                Measured on a 40-function finance benchmark.
+              </h2>
+              <p className="text-[15px] leading-[1.6] text-[#52525B]">
+                Evaluated against a standard code-visible LLM baseline on real boundary, rounding, and tier-logic defects, alongside a 15-developer pilot in Mumbai.
+              </p>
+
+              <div className="pt-4 border-t border-[#E4E4E7] space-y-2.5 text-[13px] text-[#52525B]">
+                <div className="flex items-center justify-between font-mono">
+                  <span>Benchmark corpus</span>
+                  <span className="text-[#0A0A0A] font-medium tabular-nums">
+                    40 finance functions
+                  </span>
+                </div>
+                <div className="flex items-center justify-between font-mono">
+                  <span>Field pilot</span>
+                  <span className="text-[#0A0A0A] font-medium tabular-nums">
+                    15 developers (Mumbai)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between font-mono">
+                  <span>LLM baseline</span>
+                  <span className="text-[#0A0A0A] font-medium tabular-nums">
+                    66.7%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 border border-[#E4E4E7] bg-[#FFFFFF]">
+              <div className="px-5 py-3 border-b border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-between font-mono text-[11px] text-[#52525B]">
+                <span>FINANCE_BENCHMARK (n = 40)</span>
+                <span>vs 66.7% LLM baseline</span>
+              </div>
+
+              <div className="divide-y divide-[#E4E4E7]">
+                {BENCHMARK_ROWS.map((row) => (
+                  <div key={row.metric} className="p-5 space-y-3">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="font-sans font-medium text-[15px] text-[#0A0A0A]">
+                        {row.metric}
+                      </span>
+                      <div className="flex items-baseline gap-3 font-mono tabular-nums">
+                        <span className="text-[12px] text-[#52525B]">
+                          baseline {row.baseline}
+                        </span>
+                        <span className="text-[22px] font-semibold text-[#059669]">
+                          {row.gitspar}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="w-full h-2.5 bg-[#F4F4F5] overflow-hidden">
+                        <div
+                          className="h-full bg-[#059669]"
+                          style={{ width: `${row.value}%` }}
+                        />
+                      </div>
+                      <div className="w-full h-1.5 bg-[#F4F4F5] overflow-hidden">
+                        <div
+                          className="h-full bg-[#A1A1AA]"
+                          style={{ width: "66.7%" }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="px-5 py-3 border-t border-[#E4E4E7] bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#52525B]">
+                <div className="flex items-center gap-4">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 bg-[#059669]" />
+                    GitSpar
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-1.5 bg-[#A1A1AA]" />
+                    Code-visible LLM baseline (66.7%)
+                  </span>
+                </div>
+                <a
+                  href="https://github.com/devanshdoshi8-byte/gitspar/blob/master/BENCHMARKS.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0A0A0A] underline underline-offset-4 hover:text-[#059669]"
+                >
+                  Read methodology
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Comparison Matrix */}
+      <section className="border-b border-[#E4E4E7] bg-[#FFFFFF]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
+          <div className="max-w-2xl mb-10 space-y-3">
+            <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+              [ COMPARISON ]
+            </div>
+            <h2 className="font-sans font-semibold text-[28px] sm:text-[32px] leading-[1.15] tracking-[-0.03em] text-[#0A0A0A]">
+              Deterministic execution versus text-only review.
+            </h2>
+          </div>
+
+          <div className="overflow-x-auto border border-[#E4E4E7]">
+            <table className="w-full text-left border-collapse text-[13px] min-w-[640px]">
+              <thead>
+                <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B]">
+                  <th className="py-3 px-4 font-medium">Dimension</th>
+                  <th className="py-3 px-4 font-medium text-[#0A0A0A] border-x border-[#E4E4E7] bg-[#FFFFFF]">
+                    GitSpar
+                  </th>
+                  <th className="py-3 px-4 font-medium">LLM Chat Quiz</th>
+                  <th className="py-3 px-4 font-medium">Manual PR Approval</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E4E7] text-[#52525B]">
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#0A0A0A]">
+                    Verification mechanism
+                  </td>
+                  <td className="py-3.5 px-4 text-[#059669] font-medium border-x border-[#E4E4E7]">
+                    AST mutation + Vitest + Lean 4 contract
+                  </td>
+                  <td className="py-3.5 px-4">Multiple-choice text prompt</td>
+                  <td className="py-3.5 px-4">Visual scan of diff lines</td>
+                </tr>
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#0A0A0A]">
+                    Copy-paste LLM bypass
+                  </td>
+                  <td className="py-3.5 px-4 text-[#059669] font-medium border-x border-[#E4E4E7]">
+                    Blocked by blind oracle + mutant check
+                  </td>
+                  <td className="py-3.5 px-4 text-[#DC2626]">
+                    Vulnerable (paste prompt to LLM)
+                  </td>
+                  <td className="py-3.5 px-4">Not applicable</td>
+                </tr>
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#0A0A0A]">
+                    PR artifact
+                  </td>
+                  <td className="py-3.5 px-4 text-[#0A0A0A] border-x border-[#E4E4E7]">
+                    <InlineCodeText text="Deterministic PR Intent Contract + `.spar.test.ts`" />
+                  </td>
+                  <td className="py-3.5 px-4">Informational comment</td>
+                  <td className="py-3.5 px-4">Approve button click</td>
+                </tr>
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#0A0A0A]">
+                    Runtime location
+                  </td>
+                  <td className="py-3.5 px-4 text-[#0A0A0A] border-x border-[#E4E4E7]">
+                    <InlineCodeText text="Local (`npx gitspar`)" />
+                  </td>
+                  <td className="py-3.5 px-4">Third-party API server</td>
+                  <td className="py-3.5 px-4">Browser UI</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Technical FAQ */}
+      <section className="border-b border-[#E4E4E7] bg-[#FAFAFA]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-4 space-y-2">
+              <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+                [ FAQ ]
+              </div>
+              <h2 className="font-sans font-semibold text-[26px] tracking-[-0.03em] text-[#0A0A0A]">
+                Technical details.
+              </h2>
+            </div>
+
+            <div className="lg:col-span-8 border border-[#E4E4E7] bg-[#FFFFFF] divide-y divide-[#E4E4E7]">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={idx}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#FAFAFA] transition-colors"
+                    >
+                      <span className="font-sans font-medium text-[15px] text-[#0A0A0A]">
+                        {item.q}
+                      </span>
+                      <span className="font-mono text-[14px] text-[#52525B] shrink-0">
+                        {isOpen ? "-" : "+"}
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-5 text-[14px] leading-[1.65] text-[#52525B]">
+                        <InlineCodeText text={item.a} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Bottom Action Band */}
+      <section className="bg-[#FFFFFF]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-14 sm:py-16 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <h2 className="font-sans font-semibold text-[24px] tracking-[-0.03em] text-[#0A0A0A]">
+              Run a full verification loop in under 30 seconds.
+            </h2>
+            <p className="text-[14px] text-[#52525B]">
+              No login required. Inspect the mutated function, verify the counterfactual probe, and lock a contract.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               href="/demo"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/30 transition-all text-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0A0A0A] hover:bg-[#27272A] text-[#FFFFFF] text-[14px] font-medium rounded-[4px] transition-colors"
             >
-              <Cpu className="w-4 h-4" />
-              <span>Launch Live Simulator</span>
+              <span>Try Live Demo</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold transition-all text-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#0A0A0A] border border-[#E4E4E7] hover:border-[#A1A1AA] text-[14px] font-medium rounded-[4px] transition-colors"
             >
-              <Gauge className="w-4 h-4 text-emerald-400" />
-              <span>Module Coverage Dashboard</span>
+              <span>View Contracts</span>
             </Link>
           </div>
         </div>

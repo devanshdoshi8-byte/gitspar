@@ -7,9 +7,10 @@ import { signReceiptPayload, createInTotoStatement, signAttestationEnvelope } fr
 export const runtime = 'nodejs';
 
 interface SparRequestBody {
-  action?: 'analyze' | 'sabotage' | 'evaluate' | 'transfer' | 'full' | 'save_receipt' | 'get_receipts';
+  action?: 'analyze' | 'sabotage' | 'evaluate' | 'transfer' | 'full' | 'save_receipt' | 'get_receipts' | 'clear_receipts';
   code?: string;
   functionName?: string;
+  filePath?: string;
   oracleArgs?: string | unknown[];
   expectedOutput?: string | unknown;
   userExplanation?: string;
@@ -17,7 +18,7 @@ interface SparRequestBody {
   receipt?: unknown;
 }
 
-const inMemoryReceipts: unknown[] = [];
+let inMemoryReceipts: unknown[] = [];
 
 interface MutationCandidate {
   index: number;
@@ -215,12 +216,21 @@ export async function POST(req: Request) {
     const body: SparRequestBody = await req.json();
 
     if (body.action === 'save_receipt' && body.receipt) {
-      inMemoryReceipts.unshift(body.receipt);
+      const incoming = body.receipt as { id?: string };
+      inMemoryReceipts = [
+        body.receipt,
+        ...inMemoryReceipts.filter((item) => (item as { id?: string })?.id !== incoming.id),
+      ].slice(0, 50);
       return NextResponse.json({ success: true, count: inMemoryReceipts.length });
     }
 
     if (body.action === 'get_receipts') {
       return NextResponse.json({ success: true, receipts: inMemoryReceipts });
+    }
+
+    if (body.action === 'clear_receipts') {
+      inMemoryReceipts = [];
+      return NextResponse.json({ success: true, count: 0 });
     }
 
     const { code, oracleArgs = [], expectedOutput = '', userExplanation, transferAnswer } = body;
@@ -292,16 +302,16 @@ export async function POST(req: Request) {
         mutantKilled = true;
         mutantActualOutput = mutantRun.result;
         agentTrace.push(
-          `[SaboteurAgent] ✅ Candidate #${cand.index + 1} on Line ${cand.line} KILLED (Oracle test turned RED). Output changed from ${JSON.stringify(
+          `[SaboteurAgent] Candidate #${cand.index + 1} on Line ${cand.line} KILLED (oracle failed). Output changed from ${JSON.stringify(
             parsedExpected
           )} to ${JSON.stringify(mutantRun.result)}.`
         );
         break;
       } else {
         agentTrace.push(
-          `[SaboteurAgent] ⚠️ Candidate #${cand.index + 1} SURVIVED oracle input (produced ${JSON.stringify(
+          `[SaboteurAgent] Candidate #${cand.index + 1} SURVIVED oracle input (returned ${JSON.stringify(
             mutantRun.result
-          )}). Backtracking...`
+          )}). Backtracking.`
         );
       }
     }
@@ -375,14 +385,15 @@ export async function POST(req: Request) {
       }
     }
 
-    // 6. Cryptographic Diff Fingerprint & Signed Receipt
+    // 6. Deterministic Diff Digest & Optional Dev-Local Attestation
+    const targetFile = body.filePath || 'examples/checkoutDiscount.ts';
     const workingDiffSha256 = crypto.createHash('sha256').update(code).digest('hex');
     const receiptId = `GS-${workingDiffSha256.slice(0, 4).toUpperCase()}`;
     const verifiedTimestamp = new Date().toISOString();
 
     const inTotoStatement = createInTotoStatement({
       receiptId,
-      targetFile: 'examples/checkoutDiscount.ts',
+      targetFile,
       functionName: activeFnName,
       workingDiffSha256,
       mode: 'mutation_drill',

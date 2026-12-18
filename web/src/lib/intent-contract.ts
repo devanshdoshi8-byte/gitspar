@@ -34,58 +34,208 @@ export interface ContractCompilationOptions {
 }
 
 /**
+ * Strips common TypeScript type annotations so pure functions can execute in the browser sandbox.
+ */
+export function stripBasicTsTypes(code: string): string {
+  let out = code.replace(/export\s+(default\s+)?/g, '');
+  // Strip parameter & return type annotations on function declarations (including multiline signatures)
+  out = out.replace(
+    /function(\s+[a-zA-Z0-9_$]+\s*)\(([\s\S]*?)\)\s*(?::\s*[^{=]+)?\s*\{/g,
+    (_full, namePart: string, rawParams: string) => {
+      const cleanedParams = rawParams
+        .split(',')
+        .map((param) => {
+          const trimmed = param.trim();
+          if (!trimmed) return '';
+          const eqIdx = trimmed.indexOf('=');
+          const defaultPart = eqIdx >= 0 ? ` ${trimmed.slice(eqIdx).trim()}` : '';
+          const head = eqIdx >= 0 ? trimmed.slice(0, eqIdx).trim() : trimmed;
+          const colonIdx = head.indexOf(':');
+          const nameOnly = (colonIdx >= 0 ? head.slice(0, colonIdx) : head).replace(/\?$/, '').trim();
+          return `${nameOnly}${defaultPart}`;
+        })
+        .filter(Boolean)
+        .join(', ');
+      return `function${namePart}(${cleanedParams}) {`;
+    }
+  );
+  // Strip variable declaration type annotations: let x: number = 0 -> let x = 0
+  out = out.replace(/\b(const|let|var)\s+([a-zA-Z0-9_$]+)\s*:\s*[^=;\n]+=/g, '$1 $2 =');
+  // Strip simple `as Type` assertions
+  out = out.replace(/\bas\s+(?:any|unknown|number|string|boolean|const|never)\b/g, '');
+  return out;
+}
+
+interface ClientParamSpec {
+  name: string;
+  type: 'number' | 'boolean' | 'string' | 'unknown';
+}
+
+function parseClientParamSpecs(code: string, functionName: string): ClientParamSpec[] {
+  const escaped = functionName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = code.match(new RegExp(`function\\s+${escaped}\\s*\\(([\\s\\S]*?)\\)`));
+  if (!match) return [];
+  return match[1]
+    .split(',')
+    .map((raw) => raw.trim())
+    .filter(Boolean)
+    .map((raw) => {
+      const [headPart] = raw.split('=');
+      const [namePart, typePart = ''] = headPart.split(':');
+      const name = namePart.replace(/\?$/, '').trim();
+      const lowerType = typePart.trim().toLowerCase();
+      const lowerName = name.toLowerCase();
+      let type: ClientParamSpec['type'] = 'unknown';
+      if (lowerType.includes('boolean') || (!lowerType && /^(is|has|can|should)|flag|enabled/.test(lowerName))) {
+        type = 'boolean';
+      } else if (lowerType.includes('string')) {
+        type = 'string';
+      } else if (
+        lowerType.includes('number') ||
+        (!lowerType && /total|age|count|limit|amount|qty|ms|score|price|rate/.test(lowerName))
+      ) {
+        type = 'number';
+      }
+      return { name, type };
+    });
+}
+
+function extractBoundaryNumbers(code: string): number[] {
+  const found: number[] = [];
+  const regex = /(?:>=|<=|===|!==|>|<)\s*(-?\d+(?:\.\d+)?)/g;
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(code)) !== null) {
+    const val = Number(m[1]);
+    if (Number.isFinite(val) && val > 0 && !found.includes(val)) {
+      found.push(val);
+    }
+  }
+  return found;
+}
+
+/**
  * Client-side probe synthesizer for the interactive demo.
- * Evaluates pure functions in the browser sandbox.
+ * Evaluates pure TypeScript/JavaScript functions in the browser sandbox.
  */
 export function synthesizeClientProbes(
   code: string,
   functionName: string = 'calculateTierDiscount'
 ): ExecutedProbe[] {
-  // Try evaluating the function in an isolated browser Function context
   let fnRunner: ((...args: unknown[]) => unknown) | null = null;
   try {
-    const cleanCode = code.replace(/export\s+(default\s+)?/g, '');
+    const cleanCode = stripBasicTsTypes(code);
     const wrappedCode = `${cleanCode}\nreturn typeof ${functionName} === 'function' ? ${functionName} : null;`;
     const fnBuilder = new Function(wrappedCode);
     fnRunner = fnBuilder();
   } catch {
-    // Handled via fallback outputs
+    // Handled via fallback outputs when syntax requires full TS compilation
   }
 
-  // Pre-configured high-signal edge-case probes
-  const probeConfigs: {
+  let probeConfigs: {
     id: string;
     category: ProbeCategory;
     categoryLabel: string;
     description: string;
     args: unknown[];
     fallbackOutput: unknown;
-  }[] = [
-    {
-      id: 'PROBE-1',
-      category: 'boundary_threshold',
-      categoryLabel: 'Exact Boundary Threshold',
-      description: 'Tests exact threshold boundary (orderTotal = 100) where volume discount kicks in.',
-      args: [100, false],
-      fallbackOutput: 90,
-    },
-    {
-      id: 'PROBE-2',
-      category: 'zero_empty_nullish',
-      categoryLabel: 'Zero / Empty Baseline Guard',
-      description: 'Tests lower boundary minimum (orderTotal = 0) to ensure negative/zero guard passes.',
-      args: [0, false],
-      fallbackOutput: 0,
-    },
-    {
-      id: 'PROBE-3',
-      category: 'floating_point_precision',
-      categoryLabel: 'Floating-Point / Penny Rounding',
-      description: 'Fractional rate calculation on 101 * 0.8 producing IEEE-754 precision artifact (80.80000000000001).',
-      args: [101, true],
-      fallbackOutput: 80.8,
-    },
-  ];
+  }[];
+
+  if (functionName === 'calculateTierDiscount') {
+    probeConfigs = [
+      {
+        id: 'PROBE-1',
+        category: 'boundary_threshold',
+        categoryLabel: 'Exact Boundary Threshold',
+        description: 'Tests exact threshold boundary (orderTotal = 100) where volume discount kicks in.',
+        args: [100, false],
+        fallbackOutput: 90,
+      },
+      {
+        id: 'PROBE-2',
+        category: 'zero_empty_nullish',
+        categoryLabel: 'Zero / Empty Baseline Guard',
+        description: 'Tests lower boundary minimum (orderTotal = 0) to ensure negative/zero guard passes.',
+        args: [0, false],
+        fallbackOutput: 0,
+      },
+      {
+        id: 'PROBE-3',
+        category: 'floating_point_precision',
+        categoryLabel: 'Floating-Point / Penny Rounding',
+        description: 'Fractional rate calculation on 101 * 0.8 producing IEEE-754 precision artifact (80.80000000000001).',
+        args: [101, true],
+        fallbackOutput: 80.8,
+      },
+    ];
+  } else {
+    const params = parseClientParamSpecs(code, functionName);
+    const boundaries = extractBoundaryNumbers(code);
+    const primaryBoundary = boundaries[0] ?? 100;
+    const isComparisonPair =
+      params.length === 2 &&
+      params[0].type === 'number' &&
+      params[1].type === 'number' &&
+      boundaries.length === 0;
+
+    const buildArgs = (mode: 'boundary' | 'zero' | 'above'): unknown[] => {
+      if (params.length === 0) return [primaryBoundary];
+      let firstNumUsed = false;
+      return params.map((p, idx) => {
+        if (p.type === 'boolean') {
+          return mode === 'above';
+        }
+        if (p.type === 'string') {
+          return mode === 'zero' ? '' : 'sample';
+        }
+        if (p.type === 'number' || p.type === 'unknown') {
+          if (isComparisonPair) {
+            if (idx === 0) {
+              return mode === 'zero' ? 0 : mode === 'above' ? primaryBoundary + 1 : primaryBoundary;
+            }
+            return primaryBoundary;
+          }
+          if (!firstNumUsed) {
+            firstNumUsed = true;
+            return mode === 'zero' ? 0 : mode === 'above' ? primaryBoundary + 1 : primaryBoundary;
+          }
+          return mode === 'zero' ? 0 : mode === 'above' ? 3 : 2;
+        }
+        return null;
+      });
+    };
+
+    const boundaryArgs = buildArgs('boundary');
+    const zeroArgs = buildArgs('zero');
+    const aboveArgs = buildArgs('above');
+    const firstParamName = params[0]?.name || 'input';
+
+    probeConfigs = [
+      {
+        id: 'PROBE-1',
+        category: 'boundary_threshold',
+        categoryLabel: 'Exact Boundary Threshold',
+        description: `Tests exact threshold boundary (${firstParamName} = ${JSON.stringify(boundaryArgs[0])}) for ${functionName}().`,
+        args: boundaryArgs,
+        fallbackOutput: null,
+      },
+      {
+        id: 'PROBE-2',
+        category: 'zero_empty_nullish',
+        categoryLabel: 'Zero / Empty Baseline Guard',
+        description: `Tests lower baseline (${firstParamName} = ${JSON.stringify(zeroArgs[0])}) to verify zero/empty guard behavior.`,
+        args: zeroArgs,
+        fallbackOutput: null,
+      },
+      {
+        id: 'PROBE-3',
+        category: 'boundary_threshold',
+        categoryLabel: 'Above Boundary Threshold',
+        description: `Tests value immediately above boundary (${firstParamName} = ${JSON.stringify(aboveArgs[0])}) with active flags.`,
+        args: aboveArgs,
+        fallbackOutput: null,
+      },
+    ];
+  }
 
   return probeConfigs.map((cfg) => {
     let actualOutput = cfg.fallbackOutput;
@@ -107,10 +257,12 @@ export function synthesizeClientProbes(
         ? Number(actualOutput.toFixed(4)).toString()
         : JSON.stringify(actualOutput);
 
+    const isDynamicFloatProbe = functionName !== 'calculateTierDiscount' && cfg.id === 'PROBE-3' && isFloat;
+
     return {
       probeId: cfg.id,
-      category: cfg.category,
-      categoryLabel: cfg.categoryLabel,
+      category: isDynamicFloatProbe ? 'floating_point_precision' : cfg.category,
+      categoryLabel: isDynamicFloatProbe ? 'Floating-Point Precision' : cfg.categoryLabel,
       description: cfg.description,
       inputArgs: cfg.args,
       inputArgsJson: JSON.stringify(cfg.args),
@@ -146,7 +298,7 @@ export function parseExpectedValue(value: unknown): unknown {
 
   const asNumber = Number(trimmed);
   if (Number.isFinite(asNumber)) {
-    return asNumber;
+    return asNumber === 0 ? 0 : asNumber;
   }
 
   if (
@@ -276,9 +428,11 @@ export function generatePrContractMarkdown(options: ContractCompilationOptions):
     const outputCell = `\`${probe.actualOutputJson}\``;
     const verdictBadge = verdict === 'INTENDED' ? '**INTENDED**' : '**DEFECT**';
     const parsedExpected = parseExpectedValue(expectedOutput);
+    const formattedExpected =
+      parsedExpected !== undefined ? JSON.stringify(parsedExpected) : '"CORRECTED_VALUE"';
     const noteCell =
       verdict === 'DEFECT'
-        ? `Defect caught. Expected \`${JSON.stringify(parsedExpected)}\` (${intentNote || 'fix required'})`
+        ? `Defect caught. Expected \`${formattedExpected}\` (${intentNote || 'fix required'})`
         : intentNote || probe.description;
 
     lines.push(

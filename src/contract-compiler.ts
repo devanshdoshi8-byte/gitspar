@@ -54,7 +54,7 @@ export function parseExpectedValue(value: unknown): unknown {
 
   const asNumber = Number(trimmed);
   if (Number.isFinite(asNumber)) {
-    return asNumber;
+    return asNumber === 0 ? 0 : asNumber;
   }
 
   if (
@@ -131,12 +131,16 @@ export function generateVitestRegressionSuite(options: ContractCompilationOption
     const note = intentNote || probe.description;
 
     if (verdict === 'INTENDED') {
+      const normalizedOutput =
+        probe.isFloatOutput && typeof probe.actualOutput === 'number'
+          ? Number(probe.actualOutput.toFixed(4))
+          : probe.actualOutput;
       lines.push(`  // Edge Case ${probeIndex} [${probe.categoryLabel}]: Owner confirmed intended business rule`);
       lines.push(`  // Input: ${inputFormatted} -> Output: ${probe.actualOutputJson}`);
       lines.push(`  it('contract #${probeIndex} [INTENDED]: ${note.replace(/'/g, "\\'")}', () => {`);
 
       lines.push(`    const result = ${functionName}(...(${inputFormatted} as any));`);
-      lines.push(`    ${formatExpectAssertion(probe.actualOutput)}`);
+      lines.push(`    ${formatExpectAssertion(normalizedOutput)}`);
       lines.push(`  });`);
       lines.push(``);
     } else {
@@ -185,9 +189,11 @@ export function generatePrContractMarkdown(options: ContractCompilationOptions):
     const outputCell = `\`${probe.actualOutputJson}\``;
     const verdictBadge = verdict === 'INTENDED' ? '✅ **INTENDED**' : '⚠️ **DEFECT**';
     const parsedExpected = parseExpectedValue(expectedOutput);
+    const formattedExpected =
+      parsedExpected !== undefined ? JSON.stringify(parsedExpected) : '"CORRECTED_EXPECTATION"';
     const noteCell =
       verdict === 'DEFECT'
-        ? `*Defect caught.* Expected \`${JSON.stringify(parsedExpected)}\` (${intentNote || 'fix required'})`
+        ? `*Defect caught.* Expected \`${formattedExpected}\` (${intentNote || 'fix required'})`
         : intentNote || probe.description;
 
     lines.push(
