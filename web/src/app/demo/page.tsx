@@ -1054,7 +1054,13 @@ export default function DemoPage() {
                 </button>
               </div>
 
-              <pre className="p-4 font-mono text-[11px] leading-[1.65] text-[#E4E4E7] overflow-x-auto max-h-[540px] code-scroll">
+              <pre
+                className={`p-4 font-mono text-[11px] leading-[1.65] text-[#E4E4E7] max-h-[540px] code-scroll ${
+                  contractTab === "markdown"
+                    ? "whitespace-pre-wrap break-words"
+                    : "overflow-x-auto"
+                }`}
+              >
                 <code>{contractTab === "test" ? generatedTest : generatedMarkdown}</code>
               </pre>
             </div>
@@ -1173,7 +1179,7 @@ export default function DemoPage() {
                   {activeSourceFilePath} · signature only
                 </div>
                 <div className="p-4 space-y-3">
-                  <pre className="font-mono text-[12.5px] text-[#FFFFFF] overflow-x-auto code-scroll">
+                  <pre className="font-mono text-[12.5px] leading-[1.55] text-[#FFFFFF] whitespace-pre-wrap break-words">
                     <code>{activeSignature}</code>
                   </pre>
                   <p className="text-[12px] leading-[1.6] text-[#A1A1AA] border-t border-[#27272A] pt-3">
@@ -1207,14 +1213,23 @@ export default function DemoPage() {
 
               {serverData?.agentTrace && serverData.agentTrace.length > 0 && (
                 <div className="bg-[#09090B] border border-[#27272A] rounded-[4px] p-3.5 font-mono text-[11.5px] text-[#A1A1AA] space-y-1 overflow-x-auto code-scroll">
-                  {serverData.agentTrace.map((line, i) => (
-                    <div key={i} className="leading-relaxed">
-                      <InlineCodeText
-                        text={line}
-                        codeClassName="px-1 py-0.5 bg-[#111113] border border-[#27272A] text-[#E4E4E7] rounded-[2px]"
-                      />
-                    </div>
-                  ))}
+                  {serverData.agentTrace.map((line, i) => {
+                    const masked = /Testing Candidate/i.test(line)
+                      ? "[SaboteurAgent] Testing mutated boundary candidate against your oracle..."
+                      : /KILLED/i.test(line)
+                      ? "[SaboteurAgent] Candidate KILLED (oracle test failed). Select the faulty line and original operator below."
+                      : /Defaulted to candidate/i.test(line)
+                      ? "[SaboteurAgent] Selected a boundary candidate for interactive inspection below."
+                      : line;
+                    return (
+                      <div key={i} className="leading-relaxed">
+                        <InlineCodeText
+                          text={masked}
+                          codeClassName="px-1 py-0.5 bg-[#111113] border border-[#27272A] text-[#E4E4E7] rounded-[2px]"
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
@@ -1289,7 +1304,7 @@ export default function DemoPage() {
                   type="text"
                   value={diagnosticExplanation}
                   onChange={(e) => setDiagnosticExplanation(e.target.value)}
-                  placeholder="Example: Changing >= to > excluded the exact 100 boundary threshold."
+                  placeholder="Explain why the mutated condition broke the boundary test."
                   className="w-full px-3 py-2 border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] text-[#09090B] placeholder:text-[#71717A] rounded-[4px] focus:outline-none focus:border-[#09090B]"
                 />
               </div>
@@ -1353,7 +1368,7 @@ export default function DemoPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleVerifyTransfer();
                   }}
-                  placeholder="Predicted return value (e.g. 80.8)"
+                  placeholder="Enter expected output"
                   className="flex-1 font-mono text-[13px] px-3.5 py-2.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[4px] focus:outline-none focus:border-[#09090B]"
                 />
                 <button

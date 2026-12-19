@@ -12,9 +12,9 @@ const STEPS = [
   },
   {
     code: "[02]",
-    title: "Un-Cheatable Human Intent Check",
+    title: "Human Intent Check",
     description:
-      "Presents one concrete observed output and asks a business-intent question no LLM can guess from the implementation alone.",
+      "Shows one concrete observed output and asks a business-rule question that requires human judgment.",
   },
   {
     code: "[03]",
@@ -26,7 +26,7 @@ const STEPS = [
 
 const BENCHMARK_ROWS = [
   { metric: "Precision", gitspar: "94.4%", baseline: "66.7%", delta: "+27.7 pts" },
-  { metric: "Recall", gitspar: "85.0%", baseline: "n/a", delta: "40-fn finance suite" },
+  { metric: "Recall", gitspar: "85.0%", baseline: "66.7%", delta: "+18.3 pts" },
   { metric: "F1 Score", gitspar: "89.5%", baseline: "66.7%", delta: "+22.8 pts" },
 ];
 
@@ -121,7 +121,16 @@ export default function LandingPage() {
               Measured against code-visible LLM review
             </h2>
             <p className="text-[14px] leading-[1.6] text-[#52525B] max-w-[44ch]">
-              Evaluated on a 40-function finance benchmark alongside a 15-developer Mumbai pilot. All figures reflect recorded results with no synthetic smoothing.
+              Tested on a 40-function finance benchmark and a 15-developer pilot in Mumbai.{" "}
+              <a
+                href="https://github.com/devanshdoshi8-byte/gitspar/tree/master/benchmarks"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#0A0A0A] underline underline-offset-4 hover:text-[#059669]"
+              >
+                Inspect raw benchmarks
+              </a>
+              .
             </p>
           </div>
 

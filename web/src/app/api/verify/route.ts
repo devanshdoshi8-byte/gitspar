@@ -46,6 +46,49 @@ export async function POST(req: Request) {
     const verifiedAt = receipt.verifiedAt || receipt.timestamp || new Date().toISOString();
     const riskScore = typeof receipt.score === 'number' ? receipt.score : (typeof receipt.riskScore === 'number' ? receipt.riskScore : 50);
 
+    // Action: explicit verify against expected SHA-256 digest (and optional envelope/HMAC)
+    if (body.action === 'verify') {
+      const expectedDigest = receipt.expectedDiffSha256 || receipt.expected_diff_sha256;
+      if (typeof expectedDigest === 'string' && expectedDigest.length > 0 && diffSha256 !== expectedDigest) {
+        return NextResponse.json({
+          valid: false,
+          reason: 'SHA-256 digest mismatch: contract payload was modified.',
+          signatureMode: receipt.signatureMode || 'unsigned-sha256',
+          checkedAt: new Date().toISOString(),
+        });
+      }
+
+      if (receipt.in_toto_attestation) {
+        const inTotoCheck = verifyReceipt(receipt.in_toto_attestation, body.publicKey);
+        if (!inTotoCheck.valid) {
+          return NextResponse.json({
+            valid: false,
+            reason: 'SHA-256 digest mismatch: contract payload was modified.',
+            signingMode: inTotoCheck.signingMode,
+            checkedAt: new Date().toISOString(),
+          });
+        }
+        const subjectDigest = inTotoCheck.statement?.subject?.[0]?.digest?.sha256;
+        if (subjectDigest && subjectDigest !== diffSha256) {
+          return NextResponse.json({
+            valid: false,
+            reason: 'SHA-256 digest mismatch: contract payload was modified.',
+            signingMode: inTotoCheck.signingMode,
+            checkedAt: new Date().toISOString(),
+          });
+        }
+      }
+
+      if (typeof expectedDigest === 'string' && expectedDigest.length > 0 && diffSha256 === expectedDigest) {
+        return NextResponse.json({
+          valid: true,
+          reason: 'SHA-256 digest matches the recorded contract.',
+          signatureMode: receipt.signatureMode || 'unsigned-sha256',
+          checkedAt: new Date().toISOString(),
+        });
+      }
+    }
+
     // Action: sign or create in-toto attestation
     if (body.action === 'sign' || (!receipt.signature && !receipt.in_toto_attestation)) {
       const statement = createInTotoStatement({

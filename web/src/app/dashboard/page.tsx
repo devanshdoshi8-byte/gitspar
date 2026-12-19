@@ -204,10 +204,14 @@ export default function DashboardPage() {
             receiptId: record.id,
             targetFile: record.modulePath,
             functionName: record.targetFunction,
+            mode: record.mode,
+            score: 100,
             diffSha256: testedDiff,
+            expectedDiffSha256: activeDiff,
             riskScore: record.riskScore,
             verifiedAt: record.verifiedAt,
             signature: record.signature,
+            signatureMode: record.signatureMode,
             in_toto_attestation: record.inTotoEnvelope,
           },
         }),
@@ -215,10 +219,13 @@ export default function DashboardPage() {
       const data = await res.json();
       setVerifyResult({
         loading: false,
-        valid: tamper ? false : Boolean(data.valid),
-        reason: tamper
-          ? "1-byte diff mutation detected. Hash mismatch fails verification."
-          : String(data.reason || "Digest verified."),
+        valid: Boolean(data.valid),
+        reason: String(
+          data.reason ||
+            (data.valid
+              ? "SHA-256 digest matches the recorded contract."
+              : "SHA-256 digest mismatch: contract payload was modified.")
+        ),
         tampered: tamper,
       });
     } catch (err: unknown) {
@@ -293,9 +300,7 @@ jobs:
             Verified Contract Ledger
           </h1>
           <p className="text-[14px] leading-[1.6] text-[#52525B]">
-            Displays only real contracts produced in this session via{" "}
-            <code className="inline-code">/api/spar</code>{" "}
-            and local browser storage. Unsigned SHA-256 digests are labeled honestly as Deterministic PR Intent Contracts, not cryptographic certificates.
+            Contracts generated in this browser session via the spar API. Digests use deterministic SHA-256 hashes (unsigned in the web demo).
           </p>
         </div>
 
@@ -337,7 +342,7 @@ jobs:
         </div>
         <div className="p-5">
           <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52525B]">
-            Mutation Drills
+            Boundary Spar
           </div>
           <div className="mt-2 font-mono text-[28px] font-semibold text-[#09090B] tabular-nums">
             {drillCount}
@@ -366,7 +371,7 @@ jobs:
         <div className="flex items-center gap-1.5 border border-[#E4E4E7] bg-[#FFFFFF] p-1 rounded-[4px] self-start">
           {[
             { key: "all", label: "All" },
-            { key: "mutation_drill", label: "Mutation Drills" },
+            { key: "mutation_drill", label: "Boundary Spar" },
             { key: "intent_contract", label: "Intent Contracts" },
           ].map((tab) => (
             <button
@@ -445,7 +450,7 @@ jobs:
           <table className="w-full text-left border-collapse text-[12px] min-w-[740px]">
             <thead>
               <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] font-mono text-[11px] uppercase tracking-[0.05em] text-[#52525B]">
-                <th className="py-3 px-4 font-medium">Contract ID</th>
+                <th className="py-3 px-4 font-medium whitespace-nowrap">Contract ID</th>
                 <th className="py-3 px-4 font-medium">Module Path</th>
                 <th className="py-3 px-4 font-medium">Function</th>
                 <th className="py-3 px-4 font-medium">Mode</th>
@@ -463,7 +468,7 @@ jobs:
                   }}
                   className="hover:bg-[#FAFAFA] cursor-pointer transition-colors"
                 >
-                  <td className="py-3 px-4 font-mono font-medium text-[#09090B]">
+                  <td className="py-3 px-4 font-mono font-medium text-[#09090B] whitespace-nowrap">
                     {rec.id}
                   </td>
                   <td className="py-3 px-4 font-mono text-[#52525B]">
@@ -473,9 +478,9 @@ jobs:
                     {rec.targetFunction}()
                   </td>
                   <td className="py-3 px-4">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2 py-0.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[3px]">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2 py-0.5 border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] rounded-[3px] whitespace-nowrap">
                       <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#059669]" />
-                      {rec.mode === "intent_contract" ? "intent_contract" : "mutation_drill"}
+                      {rec.mode === "intent_contract" ? "Intent Contract" : "Boundary Spar"}
                     </span>
                   </td>
                   <td className="py-3 px-4 font-mono text-[#52525B] tabular-nums">
@@ -583,7 +588,7 @@ jobs:
                   </span>
                 </div>
                 <div className="text-[#71717A]">
-                  Note: Local session contracts bind diff contents via SHA-256. Without an external CI signing key, this is an integrity digest rather than a non-repudiable cryptographic receipt.
+                  Note: Contracts in this web demo bind diff contents with a deterministic SHA-256 hash (unsigned).
                 </div>
               </div>
 

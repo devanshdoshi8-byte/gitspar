@@ -27,45 +27,45 @@ export function HeroInteractiveDemo() {
 import { calculateTierDiscount } from './checkoutDiscount.js';
 
 describe('Intent Contract: calculateTierDiscount()', () => {
-  // TODO: fix floating-point rounding
-  it.fails('contract #3 [DEFECT]: round payout', () => {
-    // Observed: 80.80000000000001 | Expected: 80.8
-    const result = calculateTierDiscount(101, true);
-    expect(result).toEqual(80.8);
+  // Boundary regression: orderTotal === 100 must get 10% tier
+  it.fails('contract #1 [DEFECT]: mutant > skips 100 tier', () => {
+    // Mutated output: 100 | Intended output: 90
+    const result = calculateTierDiscount(100, false);
+    expect(result).toEqual(90);
   });
 });`
       : `import { describe, it, expect } from 'vitest';
 import { calculateTierDiscount } from './checkoutDiscount.js';
 
 describe('Intent Contract: calculateTierDiscount()', () => {
-  it('contract #3 [INTENDED]: allow float drift', () => {
-    // Observed: 80.80000000000001
-    const result = calculateTierDiscount(101, true);
-    expect(result).toBeCloseTo(80.8, 4);
+  it('contract #1 [INTENDED]: >= 100 applies 10% tier', () => {
+    // Observed: 90
+    const result = calculateTierDiscount(100, false);
+    expect(result).toEqual(90);
   });
 });`;
 
   const leanSnippet =
     verdict === "defect"
-      ? `-- GitSpar Formal Contract (cents model)
+      ? `-- GitSpar Formal Contract (R&D: cents model)
 def tierDiscountCents (total : Nat) (student : Bool) : Nat :=
   if total >= 10000 then
     if student then (total * 80) / 100 else (total * 90) / 100
   else total
 
--- Obligated by Human Intent verdict: DEFECT (round to cent)
-theorem discount_101_student_exact :
-    tierDiscountCents 10100 true = 8080 := by
+-- Obligated by boundary diff (orderTotal >= 100)
+theorem discount_100_inclusive_tier :
+    tierDiscountCents 10000 false = 9000 := by
   decide`
-      : `-- GitSpar Formal Contract (boundary invariant)
+      : `-- GitSpar Formal Contract (R&D: boundary invariant)
 def tierDiscountCents (total : Nat) (student : Bool) : Nat :=
   if total >= 10000 then
     if student then (total * 80) / 100 else (total * 90) / 100
   else total
 
--- Obligated by Human Intent verdict: INTENDED (inclusive tier)
+-- Confirmed inclusive boundary at orderTotal >= 100
 theorem discount_threshold_monotone :
-    tierDiscountCents 10000 false <= 10000 := by
+    tierDiscountCents 10000 false = 9000 := by
   decide`;
 
   return (
@@ -112,13 +112,13 @@ theorem discount_threshold_monotone :
                 verdict === "defect" ? "bg-[#DC2626]" : "bg-[#059669]"
               }`}
             />
-            <span>edge probe #3</span>
+            <span>boundary probe #1</span>
           </div>
           <div className="text-[#FFFFFF] tabular-nums break-all">
-            calculateTierDiscount(101, true){" "}
+            calculateTierDiscount(100, false){" "}
             <span className="text-[#71717A]">=&gt;</span>{" "}
             <span className={verdict === "defect" ? "text-[#FCA5A5]" : "text-[#6EE7B7]"}>
-              80.80000000000001
+              {verdict === "defect" ? "100 (mutant >)" : "90 (>= 100)"}
             </span>
           </div>
         </div>

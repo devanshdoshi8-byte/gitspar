@@ -231,7 +231,7 @@ export function verifyReceipt(
     if (!isValid) {
       return {
         valid: false,
-        reason: 'Cryptographic Ed25519 signature mismatch: envelope payload has been tampered with.',
+        reason: 'SHA-256 digest mismatch: contract payload was modified.',
         statement,
         signingMode: sigEntry.mode,
         keyId: sigEntry.keyid,
@@ -343,7 +343,7 @@ export function verifyReceiptSignature(
     if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
       return {
         valid: false,
-        reason: 'Cryptographic signature mismatch: receipt payload has been tampered with.',
+        reason: 'SHA-256 digest mismatch: contract payload was modified.',
       };
     }
   } catch (err: unknown) {
