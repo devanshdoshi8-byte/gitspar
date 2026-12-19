@@ -53,16 +53,16 @@ export function extractParameterSpecs(fn: FunctionDeclaration): ParameterSpec[] 
     let baseType: ParameterSpec['baseType'] = 'unknown';
     const lowerType = typeText.toLowerCase();
 
-    if (lowerType.includes('number')) {
+    if (lowerType.includes('[]') || lowerType.includes('array<') || lowerType === 'array') {
+      baseType = 'array';
+    } else if (lowerType.includes('{') || lowerType.includes('object')) {
+      baseType = 'object';
+    } else if (lowerType.includes('number')) {
       baseType = 'number';
     } else if (lowerType.includes('boolean')) {
       baseType = 'boolean';
     } else if (lowerType.includes('string')) {
       baseType = 'string';
-    } else if (lowerType.includes('[]') || lowerType.includes('array')) {
-      baseType = 'array';
-    } else if (lowerType.includes('object') || lowerType.includes('{')) {
-      baseType = 'object';
     }
 
     return {
@@ -226,16 +226,22 @@ export async function executeProbeInSandbox(
   const fileUrl = `${pathToFileURL(absPath).href}?t=${Date.now()}`;
 
   const t0 = performance.now();
+  let mod: Record<string, unknown> | null = null;
   try {
-    const mod = await import(fileUrl);
-    const fn = mod[functionName];
-    if (typeof fn === 'function') {
+    mod = await import(fileUrl);
+  } catch {}
+  if (mod && typeof mod[functionName] === 'function') {
+    try {
+      const fn = mod[functionName] as (...a: unknown[]) => unknown;
       const raw = fn(...inputArgs);
-      const res = raw && typeof raw.then === 'function' ? await raw : raw;
+      const res = raw && typeof (raw as Promise<unknown>).then === 'function' ? await raw : raw;
       const ms = Math.round((performance.now() - t0) * 100) / 100;
       return { actualOutput: res, executionMs: ms };
+    } catch (err: unknown) {
+      const ms = Math.round((performance.now() - t0) * 100) / 100;
+      return { actualOutput: null, executionMs: ms, error: (err as Error).message || String(err) };
     }
-  } catch {}
+  }
 
   const tempDir = resolve(cwd, '.gitspar/temp');
   if (!existsSync(tempDir)) {
@@ -327,23 +333,106 @@ export async function probeHighRiskFunction(
   const project = new Project({ useInMemoryFileSystem: true });
   let sourceText = filePathOrCode;
   let targetFilePath = filePathOrCode;
+  let isTempFile = false;
 
   if (existsSync(filePathOrCode)) {
     sourceText = readFileSync(filePathOrCode, 'utf-8');
     targetFilePath = filePathOrCode;
   } else {
-    // If raw code was passed, save temporarily to .gitspar/temp/probe-target.ts
+    // If raw code was passed, save temporarily to a unique file under .gitspar/temp/
     const tempDir = resolve(cwd, '.gitspar/temp');
     if (!existsSync(tempDir)) {
       mkdirSync(tempDir, { recursive: true });
     }
-    targetFilePath = resolve(tempDir, 'probe-target.ts');
+    const safeTag = (functionName || 'target').replace(/[^a-zA-Z0-9_-]/g, '');
+    targetFilePath = resolve(tempDir, `probe-${safeTag}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.ts`);
     writeFileSync(targetFilePath, sourceText, 'utf-8');
+    isTempFile = true;
   }
 
+  try {
+    const sourceFile = project.createSourceFile('probe-ast.ts', sourceText);
+
+    // Find target function
+    let targetFn: FunctionDeclaration | undefined;
+    if (functionName) {
+      targetFn = sourceFile.getFunction(functionName);
+    }
+    if (!targetFn) {
+      const funcs = sourceFile.getFunctions();
+      targetFn = funcs.find((f) => f.isExported()) || funcs[0];
+    }
+
+    if (!targetFn) {
+      throw new Error(`[OracleProbe] Could not locate eligible function "${functionName || ''}" in source.`);
+    }
+
+    const activeName = targetFn.getName() || functionName || 'assessedFunction';
+    const isAsync = targetFn.isAsync();
+    const parameters = extractParameterSpecs(targetFn);
+    const boundaryLiterals = extractBoundaryLiterals(targetFn);
+
+    // Synthesize type-safe probe inputs
+    const synthesized = synthesizeTypeValidProbeInputs(parameters, boundaryLiterals, isAsync);
+
+    // Execute each probe
+    const probes: ExecutedProbe[] = await Promise.all(
+      synthesized.map(async (p, idx) => {
+        const exec = await executeProbeInSandbox(targetFilePath, activeName, p.inputArgs, cwd);
+        const { formatted, isFloat } = formatValueWithFloatTolerance(exec.actualOutput);
+
+        return {
+          probeId: `PROBE-${idx + 1}`,
+          category: p.category,
+          categoryLabel: p.categoryLabel,
+          description: p.description,
+          inputArgs: p.inputArgs,
+          inputArgsJson: JSON.stringify(p.inputArgs),
+          actualOutput: exec.actualOutput,
+          actualOutputJson: formatted,
+          isFloatOutput: isFloat,
+          executionMs: exec.executionMs,
+          error: exec.error,
+        };
+      })
+    );
+
+    return {
+      functionName: activeName,
+      filePath: targetFilePath,
+      isAsync,
+      parameters,
+      boundaryLiterals,
+      probes,
+    };
+  } finally {
+    if (isTempFile && existsSync(targetFilePath)) {
+      try {
+        rmSync(targetFilePath, { force: true });
+      } catch {}
+    }
+  }
+}
+
+/**
+ * Generates deterministic JiT-Oracle probe vectors and executes them (or returns AST-only vectors when skipExecution is true).
+ */
+export async function generateOracleProbes(
+  filePathOrCode: string,
+  functionName?: string,
+  options?: { cwd?: string; execute?: boolean }
+): Promise<ProbeSynthesisResult> {
+  const cwd = options?.cwd ?? process.cwd();
+  const shouldExecute = options?.execute !== false;
+
+  if (shouldExecute) {
+    return probeHighRiskFunction(filePathOrCode, functionName, cwd);
+  }
+
+  const project = new Project({ useInMemoryFileSystem: true });
+  const sourceText = existsSync(filePathOrCode) ? readFileSync(filePathOrCode, 'utf-8') : filePathOrCode;
   const sourceFile = project.createSourceFile('probe-ast.ts', sourceText);
 
-  // Find target function
   let targetFn: FunctionDeclaration | undefined;
   if (functionName) {
     targetFn = sourceFile.getFunction(functionName);
@@ -352,7 +441,6 @@ export async function probeHighRiskFunction(
     const funcs = sourceFile.getFunctions();
     targetFn = funcs.find((f) => f.isExported()) || funcs[0];
   }
-
   if (!targetFn) {
     throw new Error(`[OracleProbe] Could not locate eligible function "${functionName || ''}" in source.`);
   }
@@ -361,38 +449,25 @@ export async function probeHighRiskFunction(
   const isAsync = targetFn.isAsync();
   const parameters = extractParameterSpecs(targetFn);
   const boundaryLiterals = extractBoundaryLiterals(targetFn);
-
-  // Synthesize type-safe probe inputs
   const synthesized = synthesizeTypeValidProbeInputs(parameters, boundaryLiterals, isAsync);
-
-  // Execute each probe
-  const probes: ExecutedProbe[] = await Promise.all(
-    synthesized.map(async (p, idx) => {
-      const exec = await executeProbeInSandbox(targetFilePath, activeName, p.inputArgs, cwd);
-      const { formatted, isFloat } = formatValueWithFloatTolerance(exec.actualOutput);
-
-      return {
-        probeId: `PROBE-${idx + 1}`,
-        category: p.category,
-        categoryLabel: p.categoryLabel,
-        description: p.description,
-        inputArgs: p.inputArgs,
-        inputArgsJson: JSON.stringify(p.inputArgs),
-        actualOutput: exec.actualOutput,
-        actualOutputJson: formatted,
-        isFloatOutput: isFloat,
-        executionMs: exec.executionMs,
-        error: exec.error,
-      };
-    })
-  );
 
   return {
     functionName: activeName,
-    filePath: targetFilePath,
+    filePath: existsSync(filePathOrCode) ? filePathOrCode : 'inline-source.ts',
     isAsync,
     parameters,
     boundaryLiterals,
-    probes,
+    probes: synthesized.map((p, idx) => ({
+      probeId: `PROBE-${idx + 1}`,
+      category: p.category,
+      categoryLabel: p.categoryLabel,
+      description: p.description,
+      inputArgs: p.inputArgs,
+      inputArgsJson: JSON.stringify(p.inputArgs),
+      actualOutput: null,
+      actualOutputJson: 'null',
+      isFloatOutput: false,
+      executionMs: 0,
+    })),
   };
 }

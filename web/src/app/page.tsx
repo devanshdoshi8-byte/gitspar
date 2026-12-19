@@ -18,9 +18,9 @@ const STEPS = [
   },
   {
     code: "[03]",
-    title: "Self-Hardening Output + Lean 4 Moat",
+    title: "Self-Hardening Tests (Live) + Lean 4 (R&D)",
     description:
-      "Compiles every decision into permanent .spar.test.ts Vitest regression tests backed by Lean 4 formal proof verification contracts.",
+      "Live today in v0.3.0: permanent .spar.test.ts Vitest regression locks and repo-level heatmaps with zero individual developer surveillance. Active R&D: Lean 4 formal proofs for the top 1% to 5% pure financial, auth, and state invariants.",
   },
 ];
 

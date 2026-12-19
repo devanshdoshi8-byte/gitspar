@@ -152,6 +152,41 @@ If code is pushed without a valid receipt corresponding to the diff, the action 
 
 ---
 
+## 📊 Reproducible Benchmark (100 Functions)
+
+GitSpar includes a deterministic, offline 100-function benchmark harness (`benchmarks/dataset-100.ts` + `scripts/eval-harness.ts`) split across 4 domains: 25 Fintech/Billing, 25 Auth/Permissions, 25 State/Async Concurrency, and 25 Clean Low-Risk UI/Formatting controls (60 defective, 40 defect-free controls).
+
+Reproduce locally (no API keys required):
+
+```bash
+npx tsx scripts/eval-harness.ts
+```
+
+Committed outputs: [`benchmarks/results/eval-100.json`](benchmarks/results/eval-100.json) and [`benchmarks/results/eval-100.csv`](benchmarks/results/eval-100.csv).
+
+**Measured Results (`riskScore >= 40`, Node `v24.19.0`, `win32`):**
+
+| Metric | GitSpar (`AST >= 40`) | Naive Baseline (Simulated)* |
+| :--- | :--- | :--- |
+| **True Positives (TP)** | 52 | 5 |
+| **False Positives (FP)** | 7 | 0 |
+| **True Negatives (TN)** | 33 | 40 |
+| **False Negatives (FN)** | 8 | 55 |
+| **Precision** | 88.14% | 100.00% |
+| **Recall** | 86.67% | 8.33% |
+| **F1 Score** | 87.39% | 15.38% |
+| **False Positive Rate (FPR)** | 17.50% | 0.00% |
+| **Accuracy** | 85.00% | 45.00% |
+
+- **Median Latency per Function:** `2.66 ms` AST Risk Scorer, `621.98 ms` JiT-Oracle probe execution (`625.01 ms` total across 100/100 functions and 300 executed probes).
+- **McNemar's Test (vs. simulated baseline):** discordant pairs `b = 49` (GitSpar only correct) vs `c = 9` (baseline only correct), continuity-corrected χ² = `26.224`, asymptotic `p = 3.0400e-7`, exact two-sided binomial `p = 8.9594e-8`.
+- **Direct JiT-Oracle Probe Anomaly Signals:** `11/60` defective functions threw runtime errors and `4/60` exhibited IEEE-754 float drift (`15/60` total direct anomaly signals prior to human-oracle inspection).
+- **Observed Weak Spots:** Recall is `100.0%` on off-by-one boundaries (`24/24`) and missing role guards (`7/7`), but `37.5%` on `unhandled_promise_race` (`3/8`), since static operator/keyword heuristics miss concurrency races without boundary expressions. Overall FPR is `17.50%` (`7/40`), driven by clean controls using `>`, `<=`, or `===`.
+
+*\*Baseline note: the naive LLM self-review baseline is a deterministic offline heuristic simulation modeling single-pass "LGTM" review complacency—not a live paid LLM API run.*
+
+---
+
 ## ⚙️ Configuration (`.gitspar/config.json`)
 
 Customize GitSpar behavior via an optional `.gitspar/config.json`:

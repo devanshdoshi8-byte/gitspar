@@ -172,7 +172,7 @@ theorem discount_threshold_monotone :
                 : "text-[#71717A] border-transparent hover:text-[#D4D4D8]"
             }`}
           >
-            intent_contract.lean
+            intent_contract.lean (R&amp;D)
           </button>
         </div>
         <span className="inline-flex items-center gap-1.5 shrink-0 text-[#A1A1AA]">

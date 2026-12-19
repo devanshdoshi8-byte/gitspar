@@ -55,6 +55,26 @@ function parseArgs(raw: string | unknown[]): unknown[] {
   }
 }
 
+function parseNumericInput(raw: unknown): number | null {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? raw : null;
+  }
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/^[$€£]\s*/, '').replace(/,/g, '');
+  if (!cleaned) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
+function valuesMatchWithTolerance(actual: unknown, expected: unknown): boolean {
+  const numActual = parseNumericInput(actual);
+  const numExpected = parseNumericInput(expected);
+  if (numActual !== null && numExpected !== null) {
+    return Math.abs(numActual - numExpected) < 1e-6;
+  }
+  return JSON.stringify(actual) === JSON.stringify(expected);
+}
+
 function parseExpected(raw: string | unknown): unknown {
   if (typeof raw !== 'string') return raw;
   const trimmed = raw.trim();
@@ -264,7 +284,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const baselineMatches = JSON.stringify(baseline.result) === JSON.stringify(parsedExpected);
+    const baselineMatches = valuesMatchWithTolerance(baseline.result, parsedExpected);
 
     if (!baselineMatches) {
       return NextResponse.json({
@@ -294,7 +314,7 @@ export async function POST(req: Request) {
       const mutated = mutateCode(code, cand);
       const mutantRun = runInSandbox(mutated.mutatedCode, activeFnName, parsedArgs);
 
-      const isKilled = !mutantRun.success || JSON.stringify(mutantRun.result) !== JSON.stringify(parsedExpected);
+      const isKilled = !mutantRun.success || !valuesMatchWithTolerance(mutantRun.result, parsedExpected);
 
       if (isKilled) {
         chosenCandidate = cand;
@@ -372,10 +392,10 @@ export async function POST(req: Request) {
 
     if (transferAnswer !== undefined && transferGroundTruth.success) {
       const trimmedAns = String(transferAnswer).trim();
-      const numUser = Number(trimmedAns);
-      const numExpected = Number(formattedTruth);
+      const numUser = parseNumericInput(trimmedAns);
+      const numExpected = parseNumericInput(formattedTruth);
 
-      if (!isNaN(numUser) && !isNaN(numExpected) && Number.isFinite(numUser) && Number.isFinite(numExpected)) {
+      if (numUser !== null && numExpected !== null) {
         transferCheckPassed = Math.abs(numUser - numExpected) < 1e-6;
       } else {
         const expectedStr = JSON.stringify(formattedTruth);

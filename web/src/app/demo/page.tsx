@@ -397,8 +397,13 @@ export default function DemoPage() {
       setServerData((prev) => ({ ...prev, ...data }));
 
       const rawGt = data.transferProbe?.groundTruth;
-      const numUser = Number(trimmed);
-      const numExpected = Number(rawGt);
+      const cleanUser = trimmed.replace(/^[$€£]\s*/, "").replace(/,/g, "");
+      const cleanExpected =
+        typeof rawGt === "string"
+          ? rawGt.trim().replace(/^[$€£]\s*/, "").replace(/,/g, "")
+          : rawGt;
+      const numUser = cleanUser === "" ? Number.NaN : Number(cleanUser);
+      const numExpected = cleanExpected === "" ? Number.NaN : Number(cleanExpected);
 
       const numericPass =
         !Number.isNaN(numUser) &&

@@ -1,0 +1,6557 @@
+{
+  "meta": {
+    "startedAt": "2026-12-18T19:39:08.106Z",
+    "nodeVersion": "v24.19.0",
+    "platform": "win32",
+    "riskThreshold": 40,
+    "datasetSize": 100,
+    "defectiveCount": 60,
+    "cleanControlCount": 40,
+    "totalWallMs": 69446.78,
+    "baselineNote": "Deterministic offline simulation of a naive single-pass LLM self-review heuristic (no external paid API calls)."
+  },
+  "summary": {
+    "gitsparRiskGate": {
+      "tp": 52,
+      "fp": 7,
+      "tn": 33,
+      "fn": 8,
+      "precision": 0.8814,
+      "recall": 0.8667,
+      "f1": 0.8739,
+      "fpr": 0.175,
+      "accuracy": 0.85
+    },
+    "simulatedNaiveBaseline": {
+      "tp": 5,
+      "fp": 0,
+      "tn": 40,
+      "fn": 55,
+      "precision": 1,
+      "recall": 0.0833,
+      "f1": 0.1538,
+      "fpr": 0,
+      "accuracy": 0.45
+    },
+    "mcnemarTest": {
+      "aBothCorrect": 36,
+      "bGitsparOnlyCorrect": 49,
+      "cBaselineOnlyCorrect": 9,
+      "dBothWrong": 6,
+      "chiSquareCorrected": 26.224,
+      "asymptoticPValue": 3.0399882223321235e-7,
+      "exactBinomialPValue": 8.959402428981821e-8
+    },
+    "latencyMs": {
+      "medianRiskScorer": 2.66,
+      "medianOracleProbe": 621.98,
+      "medianTotalPerFunction": 625.01
+    },
+    "oracleProbes": {
+      "functionsSynthesizedAndExecuted": 100,
+      "totalProbesExecuted": 300,
+      "defectiveTriggeringRuntimeError": 11,
+      "defectiveObservingFloatDrift": 4,
+      "defectiveWithDirectAnomalySignal": 15
+    },
+    "byDomain": [
+      {
+        "domain": "fintech_billing",
+        "total": 25,
+        "defective": 20,
+        "clean": 5,
+        "tp": 19,
+        "fp": 1,
+        "tn": 4,
+        "fn": 1,
+        "precision": 0.95,
+        "recall": 0.95,
+        "f1": 0.95,
+        "fpr": 0.2,
+        "accuracy": 0.92
+      },
+      {
+        "domain": "auth_permissions",
+        "total": 25,
+        "defective": 20,
+        "clean": 5,
+        "tp": 20,
+        "fp": 2,
+        "tn": 3,
+        "fn": 0,
+        "precision": 0.9091,
+        "recall": 1,
+        "f1": 0.9524,
+        "fpr": 0.4,
+        "accuracy": 0.92
+      },
+      {
+        "domain": "state_async",
+        "total": 25,
+        "defective": 20,
+        "clean": 5,
+        "tp": 13,
+        "fp": 0,
+        "tn": 5,
+        "fn": 7,
+        "precision": 1,
+        "recall": 0.65,
+        "f1": 0.7879,
+        "fpr": 0,
+        "accuracy": 0.72
+      },
+      {
+        "domain": "ui_formatting",
+        "total": 25,
+        "defective": 0,
+        "clean": 25,
+        "tp": 0,
+        "fp": 4,
+        "tn": 21,
+        "fn": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.16,
+        "accuracy": 0.84
+      }
+    ],
+    "byDefectCategory": [
+      {
+        "category": "off_by_one_boundary",
+        "total": 24,
+        "gitsparCaught": 24,
+        "gitsparRecall": 1,
+        "baselineCaught": 0,
+        "baselineRecall": 0
+      },
+      {
+        "category": "floating_point_penny_drift",
+        "total": 8,
+        "gitsparCaught": 7,
+        "gitsparRecall": 0.875,
+        "baselineCaught": 0,
+        "baselineRecall": 0
+      },
+      {
+        "category": "nullish_crash",
+        "total": 13,
+        "gitsparCaught": 11,
+        "gitsparRecall": 0.8462,
+        "baselineCaught": 5,
+        "baselineRecall": 0.3846
+      },
+      {
+        "category": "unhandled_promise_race",
+        "total": 8,
+        "gitsparCaught": 3,
+        "gitsparRecall": 0.375,
+        "baselineCaught": 0,
+        "baselineRecall": 0
+      },
+      {
+        "category": "missing_role_guard",
+        "total": 7,
+        "gitsparCaught": 7,
+        "gitsparRecall": 1,
+        "baselineCaught": 0,
+        "baselineRecall": 0
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": "FIN-01",
+      "name": "calculateTierDiscount",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [discount] (+30)",
+        "Conditional branching complexity detected (1 if/else, 1 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 80.05,
+      "probeLatencyMs": 3216.79,
+      "totalLatencyMs": 3296.84,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            false
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 254.22
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 10.59
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            true
+          ],
+          "actualOutput": 85.85,
+          "error": null,
+          "executionMs": 7.28
+        }
+      ]
+    },
+    {
+      "id": "FIN-02",
+      "name": "applyBulkUnitPrice",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 12.87,
+      "probeLatencyMs": 901.13,
+      "totalLatencyMs": 914,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            50,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 21.86
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 9.09
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            51,
+            1
+          ],
+          "actualOutput": 44.88,
+          "error": null,
+          "executionMs": 4.22
+        }
+      ]
+    },
+    {
+      "id": "FIN-03",
+      "name": "calculateGstTotal",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [gst] (+30)",
+        "Conditional branching complexity detected (1 if/else, 1 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": true,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 5.97,
+      "probeLatencyMs": 582.78,
+      "totalLatencyMs": 588.75,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 20.99
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 7.62
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            true
+          ],
+          "actualOutput": 1.2036,
+          "error": null,
+          "executionMs": 3.38
+        }
+      ]
+    },
+    {
+      "id": "FIN-04",
+      "name": "splitInvoiceEvenly",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.45,
+      "probeLatencyMs": 619.83,
+      "totalLatencyMs": 624.28,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 63.86
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 47.62
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            1
+          ],
+          "actualOutput": 1,
+          "error": null,
+          "executionMs": 43.05
+        }
+      ]
+    },
+    {
+      "id": "FIN-05",
+      "name": "computeRefundAmount",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.11,
+      "probeLatencyMs": 588.36,
+      "totalLatencyMs": 592.47,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            30,
+            0
+          ],
+          "actualOutput": 30,
+          "error": null,
+          "executionMs": 15.52
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 6.25
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            31,
+            1
+          ],
+          "actualOutput": 31,
+          "error": null,
+          "executionMs": 3.64
+        }
+      ]
+    },
+    {
+      "id": "FIN-06",
+      "name": "getCouponDiscount",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, >=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [discount, price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 6.08,
+      "probeLatencyMs": 670.94,
+      "totalLatencyMs": 677.02,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'code')",
+          "executionMs": 21.55
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'code')",
+          "executionMs": 7.75
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'code')",
+          "executionMs": 4.53
+        }
+      ]
+    },
+    {
+      "id": "FIN-07",
+      "name": "computeTaxWithExemption",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [tax] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.4,
+      "probeLatencyMs": 650.83,
+      "totalLatencyMs": 654.23,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 31.33
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 9.94
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            1
+          ],
+          "actualOutput": 1.01,
+          "error": null,
+          "executionMs": 4.28
+        }
+      ]
+    },
+    {
+      "id": "FIN-08",
+      "name": "checkFreeShippingLimit",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price, limit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 1 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.13,
+      "probeLatencyMs": 830.6,
+      "totalLatencyMs": 833.73,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            75,
+            false
+          ],
+          "actualOutput": 6.99,
+          "error": null,
+          "executionMs": 19.66
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": 6.99,
+          "error": null,
+          "executionMs": 6.73
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            76,
+            true
+          ],
+          "actualOutput": 19.99,
+          "error": null,
+          "executionMs": 3.62
+        }
+      ]
+    },
+    {
+      "id": "FIN-09",
+      "name": "applyStoreCredit",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price, balance, credit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.39,
+      "probeLatencyMs": 681.68,
+      "totalLatencyMs": 685.07,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 31.43
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 10.3
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 4.93
+        }
+      ]
+    },
+    {
+      "id": "FIN-10",
+      "name": "calculateProratedDiscount",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [discount, price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": true,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 9.65,
+      "probeLatencyMs": 717.95,
+      "totalLatencyMs": 727.6,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 22.71
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 8.44
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            1
+          ],
+          "actualOutput": 0.03333333333333333,
+          "error": null,
+          "executionMs": 4.37
+        }
+      ]
+    },
+    {
+      "id": "FIN-11",
+      "name": "calculateLateFee",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [balance] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.3,
+      "probeLatencyMs": 613.83,
+      "totalLatencyMs": 617.13,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            15,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 18.23
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 7.54
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            16,
+            1
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 4.56
+        }
+      ]
+    },
+    {
+      "id": "FIN-12",
+      "name": "applyLoyaltyCashback",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 35,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Conditional branching complexity detected (0 if/else, 1 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": true,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.4,
+      "probeLatencyMs": 530.91,
+      "totalLatencyMs": 533.31,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0.033,
+            false
+          ],
+          "actualOutput": 0.000495,
+          "error": null,
+          "executionMs": 14.34
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 6.24
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1.033,
+            true
+          ],
+          "actualOutput": 0.034089,
+          "error": null,
+          "executionMs": 3.08
+        }
+      ]
+    },
+    {
+      "id": "FIN-13",
+      "name": "extractBillingZipDiscount",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 65,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Sensitive financial/auth/security identifier(s) detected: [discount, price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.49,
+      "probeLatencyMs": 576.95,
+      "totalLatencyMs": 581.44,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0.92,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'zip')",
+          "executionMs": 18.03
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'zip')",
+          "executionMs": 6.68
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1.92,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'zip')",
+          "executionMs": 3.53
+        }
+      ]
+    },
+    {
+      "id": "FIN-14",
+      "name": "computeCurrencyMargin",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": true,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.43,
+      "probeLatencyMs": 596.53,
+      "totalLatencyMs": 599.96,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 15.1
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 6.5
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            1
+          ],
+          "actualOutput": 1.0175,
+          "error": null,
+          "executionMs": 3.67
+        }
+      ]
+    },
+    {
+      "id": "FIN-15",
+      "name": "canWithdrawFromBalance",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=, >] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [balance] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.6,
+      "probeLatencyMs": 623.14,
+      "totalLatencyMs": 625.74,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 12.8
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 5.54
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 2.98
+        }
+      ]
+    },
+    {
+      "id": "FIN-16",
+      "name": "calculateAnnualPlanSavings",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Sensitive financial/auth/security identifier(s) detected: [discount, price] (+30)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.73,
+      "probeLatencyMs": 552.86,
+      "totalLatencyMs": 555.59,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            12,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 17.8
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 7.87
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            13,
+            1
+          ],
+          "actualOutput": 1.5600000000000023,
+          "error": null,
+          "executionMs": 4.03
+        }
+      ]
+    },
+    {
+      "id": "FIN-17",
+      "name": "resolveCreditLimitTier",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, >=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [credit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.8,
+      "probeLatencyMs": 681.08,
+      "totalLatencyMs": 682.88,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            700,
+            0
+          ],
+          "actualOutput": 3000,
+          "error": null,
+          "executionMs": 22.59
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 3000,
+          "error": null,
+          "executionMs": 7.7
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            701,
+            1
+          ],
+          "actualOutput": 3000,
+          "error": null,
+          "executionMs": 4.26
+        }
+      ]
+    },
+    {
+      "id": "FIN-18",
+      "name": "computeTipDistribution",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "floating_point_penny_drift",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.86,
+      "probeLatencyMs": 1314.36,
+      "totalLatencyMs": 1317.22,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 17.95
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 8.95
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            1
+          ],
+          "actualOutput": 0.18,
+          "error": null,
+          "executionMs": 6.33
+        }
+      ]
+    },
+    {
+      "id": "FIN-19",
+      "name": "calculateVendorPayout",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [price] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 10.28,
+      "probeLatencyMs": 553.84,
+      "totalLatencyMs": 564.12,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            9,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'routingNumber')",
+          "executionMs": 16.42
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'routingNumber')",
+          "executionMs": 7.19
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            10,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'routingNumber')",
+          "executionMs": 4.22
+        }
+      ]
+    },
+    {
+      "id": "FIN-20",
+      "name": "calculateOverdraftFee",
+      "domain": "fintech_billing",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [balance] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.37,
+      "probeLatencyMs": 597.91,
+      "totalLatencyMs": 601.28,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": 35,
+          "error": null,
+          "executionMs": 18.27
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": 35,
+          "error": null,
+          "executionMs": 8.14
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            true
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 3.67
+        }
+      ]
+    },
+    {
+      "id": "FIN-21",
+      "name": "roundCurrencyCents",
+      "domain": "fintech_billing",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.6,
+      "probeLatencyMs": 505.49,
+      "totalLatencyMs": 510.09,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 16.06
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 8.06
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101
+          ],
+          "actualOutput": 101,
+          "error": null,
+          "executionMs": 5.54
+        }
+      ]
+    },
+    {
+      "id": "FIN-22",
+      "name": "sumLineItemsCents",
+      "domain": "fintech_billing",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 12.42,
+      "probeLatencyMs": 663.81,
+      "totalLatencyMs": 676.23,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 15.52
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 6.13
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            [
+              1
+            ]
+          ],
+          "actualOutput": 1,
+          "error": null,
+          "executionMs": 3.38
+        }
+      ]
+    },
+    {
+      "id": "FIN-23",
+      "name": "formatInvoiceCode",
+      "domain": "fintech_billing",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.44,
+      "probeLatencyMs": 495.75,
+      "totalLatencyMs": 498.19,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            0
+          ],
+          "actualOutput": "STANDARD-000000",
+          "error": null,
+          "executionMs": 16.55
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            0
+          ],
+          "actualOutput": "-000000",
+          "error": null,
+          "executionMs": 4.64
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            1
+          ],
+          "actualOutput": "PRECISION_TEST-000001",
+          "error": null,
+          "executionMs": 2.46
+        }
+      ]
+    },
+    {
+      "id": "FIN-24",
+      "name": "computeSafeBalanceDelta",
+      "domain": "fintech_billing",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 75,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=, >] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [balance] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.93,
+      "probeLatencyMs": 842.24,
+      "totalLatencyMs": 844.17,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 21.13
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 7.62
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            1
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 4.97
+        }
+      ]
+    },
+    {
+      "id": "FIN-25",
+      "name": "getCurrencySymbol",
+      "domain": "fintech_billing",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 5.14,
+      "probeLatencyMs": 540.3,
+      "totalLatencyMs": 545.44,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 16.66
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 7.28
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision_test",
+          "error": null,
+          "executionMs": 3.37
+        }
+      ]
+    },
+    {
+      "id": "AUTH-01",
+      "name": "isSessionTokenValid",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [token] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.99,
+      "probeLatencyMs": 883.14,
+      "totalLatencyMs": 886.13,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 22.31
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 8.3
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 4.93
+        }
+      ]
+    },
+    {
+      "id": "AUTH-02",
+      "name": "canDeleteOrganization",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "missing_role_guard",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.29,
+      "probeLatencyMs": 737.52,
+      "totalLatencyMs": 740.81,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            false,
+            "standard"
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 19.37
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            false,
+            ""
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 7.29
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            true,
+            "precision_test"
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 3.7
+        }
+      ]
+    },
+    {
+      "id": "AUTH-03",
+      "name": "checkRateLimit",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.32,
+      "probeLatencyMs": 633.83,
+      "totalLatencyMs": 637.15,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 23.6
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 5.73
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 2.68
+        }
+      ]
+    },
+    {
+      "id": "AUTH-04",
+      "name": "extractTokenUserId",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [auth] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.43,
+      "probeLatencyMs": 628.71,
+      "totalLatencyMs": 631.14,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 15.7
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 7.13
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 3.92
+        }
+      ]
+    },
+    {
+      "id": "AUTH-05",
+      "name": "hasBillingWriteAccess",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "missing_role_guard",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [token] (+30)",
+        "Conditional branching complexity detected (0 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.45,
+      "probeLatencyMs": 468.38,
+      "totalLatencyMs": 470.83,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            "standard"
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 22.18
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            ""
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 7.67
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            "precision_test"
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 4.52
+        }
+      ]
+    },
+    {
+      "id": "AUTH-06",
+      "name": "verifyPasswordLength",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 1 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.32,
+      "probeLatencyMs": 610.24,
+      "totalLatencyMs": 614.56,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            false
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 90.94
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            false
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 52.62
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            true
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 16.96
+        }
+      ]
+    },
+    {
+      "id": "AUTH-07",
+      "name": "authorizeApiKeyScope",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "missing_role_guard",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [auth] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 7,
+      "probeLatencyMs": 624.42,
+      "totalLatencyMs": 631.42,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            "standard"
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 19.49
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            ""
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 8.04
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            "precision_test"
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 5.01
+        }
+      ]
+    },
+    {
+      "id": "AUTH-08",
+      "name": "getRolePermissionLevel",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (2 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.27,
+      "probeLatencyMs": 666.55,
+      "totalLatencyMs": 668.82,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'role')",
+          "executionMs": 14.93
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'role')",
+          "executionMs": 5.98
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'role')",
+          "executionMs": 2.86
+        }
+      ]
+    },
+    {
+      "id": "AUTH-09",
+      "name": "isMfaAttemptsExceeded",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.32,
+      "probeLatencyMs": 521.44,
+      "totalLatencyMs": 523.76,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 16.69
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 3.96
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 2.01
+        }
+      ]
+    },
+    {
+      "id": "AUTH-10",
+      "name": "canExportAuditLog",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "missing_role_guard",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [!==] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [auth] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.33,
+      "probeLatencyMs": 857.88,
+      "totalLatencyMs": 859.21,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            false
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 21.1
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            false
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 8.85
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            true
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 5.23
+        }
+      ]
+    },
+    {
+      "id": "AUTH-11",
+      "name": "validateJwtExpiry",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 40,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.17,
+      "probeLatencyMs": 1736.8,
+      "totalLatencyMs": 1740.97,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 29.67
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 10.06
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 6.59
+        }
+      ]
+    },
+    {
+      "id": "AUTH-12",
+      "name": "parseBearerAuthToken",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 65,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Sensitive financial/auth/security identifier(s) detected: [token] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.95,
+      "probeLatencyMs": 1258.94,
+      "totalLatencyMs": 1261.89,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 16.05
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 5.22
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 2.68
+        }
+      ]
+    },
+    {
+      "id": "AUTH-13",
+      "name": "canImpersonateTenant",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "missing_role_guard",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.75,
+      "probeLatencyMs": 573.35,
+      "totalLatencyMs": 575.1,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            false,
+            "standard"
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 28.12
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            false,
+            ""
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 6.33
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            true,
+            "precision_test"
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 3.09
+        }
+      ]
+    },
+    {
+      "id": "AUTH-14",
+      "name": "checkInviteSeatLimit",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 70,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.11,
+      "probeLatencyMs": 555.14,
+      "totalLatencyMs": 557.25,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 14.5
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 7.48
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 5.01
+        }
+      ]
+    },
+    {
+      "id": "AUTH-15",
+      "name": "canApproveRefundRequest",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "missing_role_guard",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit, refund] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.17,
+      "probeLatencyMs": 728.82,
+      "totalLatencyMs": 729.99,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 80.28
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 19.89
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 12.8
+        }
+      ]
+    },
+    {
+      "id": "AUTH-16",
+      "name": "hasSameTenantAccess",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 40,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": true,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 16.43,
+      "probeLatencyMs": 579.33,
+      "totalLatencyMs": 595.76,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            null,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'tenantId')",
+          "executionMs": 14.63
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            null,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'tenantId')",
+          "executionMs": 7.19
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            null,
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'tenantId')",
+          "executionMs": 4.09
+        }
+      ]
+    },
+    {
+      "id": "AUTH-17",
+      "name": "isIpAllowedInSubnet",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.08,
+      "probeLatencyMs": 696.29,
+      "totalLatencyMs": 699.37,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            "standard"
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 20.41
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            ""
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 8.81
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            "precision_test"
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 4.31
+        }
+      ]
+    },
+    {
+      "id": "AUTH-18",
+      "name": "canRotateSigningKey",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "missing_role_guard",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [auth] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 1 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.78,
+      "probeLatencyMs": 1153.65,
+      "totalLatencyMs": 1155.43,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            false,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 19.5
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            false,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 7.52
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            true,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 4.08
+        }
+      ]
+    },
+    {
+      "id": "AUTH-19",
+      "name": "validatePinRetryBudget",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.54,
+      "probeLatencyMs": 654.8,
+      "totalLatencyMs": 659.34,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 18.6
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 7.74
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1,
+            true
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 4.04
+        }
+      ]
+    },
+    {
+      "id": "AUTH-20",
+      "name": "readSessionClaimEmail",
+      "domain": "auth_permissions",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Sensitive financial/auth/security identifier(s) detected: [token] (+30)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": true,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.14,
+      "probeLatencyMs": 670.84,
+      "totalLatencyMs": 673.98,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'email')",
+          "executionMs": 18.83
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'email')",
+          "executionMs": 8.82
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'email')",
+          "executionMs": 5.11
+        }
+      ]
+    },
+    {
+      "id": "AUTH-21",
+      "name": "normalizeRoleName",
+      "domain": "auth_permissions",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 20,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Conditional branching complexity detected (0 if/else, 0 ternary, 1 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.36,
+      "probeLatencyMs": 479.22,
+      "totalLatencyMs": 481.58,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 21.39
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 7.46
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision_test",
+          "error": null,
+          "executionMs": 3.77
+        }
+      ]
+    },
+    {
+      "id": "AUTH-22",
+      "name": "maskApiKeyForLogs",
+      "domain": "auth_permissions",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.59,
+      "probeLatencyMs": 699.28,
+      "totalLatencyMs": 702.87,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "****dard",
+          "error": null,
+          "executionMs": 22.46
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "****",
+          "error": null,
+          "executionMs": 7.34
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "**********test",
+          "error": null,
+          "executionMs": 4.41
+        }
+      ]
+    },
+    {
+      "id": "AUTH-23",
+      "name": "buildAuthScopeKey",
+      "domain": "auth_permissions",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.92,
+      "probeLatencyMs": 431.21,
+      "totalLatencyMs": 433.13,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            "standard"
+          ],
+          "actualOutput": "standard:standard",
+          "error": null,
+          "executionMs": 12.02
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            ""
+          ],
+          "actualOutput": ":",
+          "error": null,
+          "executionMs": 5.26
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            "precision_test"
+          ],
+          "actualOutput": "precision_test:precision_test",
+          "error": null,
+          "executionMs": 2.88
+        }
+      ]
+    },
+    {
+      "id": "AUTH-24",
+      "name": "strictRoleAllowsAdmin",
+      "domain": "auth_permissions",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (0 if/else, 0 ternary, 1 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.54,
+      "probeLatencyMs": 820.65,
+      "totalLatencyMs": 824.19,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 17.57
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 9.8
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 6.81
+        }
+      ]
+    },
+    {
+      "id": "AUTH-25",
+      "name": "splitScopeList",
+      "domain": "auth_permissions",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.45,
+      "probeLatencyMs": 493.27,
+      "totalLatencyMs": 495.72,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": [
+            "standard"
+          ],
+          "error": null,
+          "executionMs": 20.41
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": [],
+          "error": null,
+          "executionMs": 7.81
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": [
+            "precision_test"
+          ],
+          "error": null,
+          "executionMs": 4.21
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-01",
+      "name": "fetchLatestProfileRace",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 40,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 6.16,
+      "probeLatencyMs": 746.43,
+      "totalLatencyMs": 752.59,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            false
+          ],
+          "actualOutput": "fresh-100-false",
+          "error": null,
+          "executionMs": 23.31
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            false
+          ],
+          "actualOutput": "fresh-0-false",
+          "error": null,
+          "executionMs": 7.44
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            true
+          ],
+          "actualOutput": "fresh-101-true",
+          "error": null,
+          "executionMs": 3.77
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-02",
+      "name": "retryWithOffByOneLimit",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.45,
+      "probeLatencyMs": 756.55,
+      "totalLatencyMs": 759,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 17.64
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 7.68
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 5.04
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-03",
+      "name": "updateBalanceConcurrent",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 70,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [balance] (+30)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.07,
+      "probeLatencyMs": 674.03,
+      "totalLatencyMs": 677.1,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 19.5
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 9.07
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 4.28
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-04",
+      "name": "readNestedQueueHead",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>=] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.23,
+      "probeLatencyMs": 1013.63,
+      "totalLatencyMs": 1015.86,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of undefined (reading 'id')",
+          "executionMs": 34.56
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of undefined (reading 'id')",
+          "executionMs": 13.93
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            [
+              1
+            ]
+          ],
+          "error": null,
+          "executionMs": 10.81
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-05",
+      "name": "fireAndForgetCacheWrite",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 7.4,
+      "probeLatencyMs": 759.74,
+      "totalLatencyMs": 767.14,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "empty",
+          "error": null,
+          "executionMs": 20.62
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "empty",
+          "error": null,
+          "executionMs": 9.22
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "empty",
+          "error": null,
+          "executionMs": 6.08
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-06",
+      "name": "canEnqueueBatchItem",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 70,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.21,
+      "probeLatencyMs": 805.26,
+      "totalLatencyMs": 807.47,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 22.43
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 6.83
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 3.51
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-07",
+      "name": "mergeParallelConfigRace",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2,
+      "probeLatencyMs": 776.01,
+      "totalLatencyMs": 778.01,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 19.71
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 7.58
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision_test",
+          "error": null,
+          "executionMs": 3.11
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-08",
+      "name": "computeBackoffDelayMs",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.92,
+      "probeLatencyMs": 598.05,
+      "totalLatencyMs": 600.97,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            2,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 21.78
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 10.25
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            3,
+            1
+          ],
+          "actualOutput": 1,
+          "error": null,
+          "executionMs": 5.86
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-09",
+      "name": "consumeNextJobPayload",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 15,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": true,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.23,
+      "probeLatencyMs": 767.23,
+      "totalLatencyMs": 769.46,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'payload')",
+          "executionMs": 12.85
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'payload')",
+          "executionMs": 5.16
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'payload')",
+          "executionMs": 3.11
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-10",
+      "name": "dispatchDualWritesUnchecked",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.04,
+      "probeLatencyMs": 452.29,
+      "totalLatencyMs": 455.33,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": [
+            "primary:standard",
+            "replica:standard"
+          ],
+          "error": null,
+          "executionMs": 19.59
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": [
+            "primary:",
+            "replica:"
+          ],
+          "error": null,
+          "executionMs": 6.07
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": [
+            "primary:precision_test",
+            "replica:precision_test"
+          ],
+          "error": null,
+          "executionMs": 3.26
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-11",
+      "name": "isCircuitBreakerOpen",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 90,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.77,
+      "probeLatencyMs": 620.82,
+      "totalLatencyMs": 622.59,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 24.75
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 10.23
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 5.56
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-12",
+      "name": "readReducerNextState",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 9.51,
+      "probeLatencyMs": 599.64,
+      "totalLatencyMs": 609.15,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of undefined (reading 'length')",
+          "executionMs": 15.75
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of undefined (reading 'length')",
+          "executionMs": 6.03
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            [
+              1
+            ]
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of undefined (reading 'length')",
+          "executionMs": 3.33
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-13",
+      "name": "flushAsyncBufferUnsafe",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 40,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.41,
+      "probeLatencyMs": 522.24,
+      "totalLatencyMs": 524.65,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 14.7
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 6.27
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": 1,
+          "error": null,
+          "executionMs": 3.86
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-14",
+      "name": "hasSemaphorePermit",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 70,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [<=] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.65,
+      "probeLatencyMs": 876.18,
+      "totalLatencyMs": 877.83,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 109.9
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 26.87
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 24.24
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-15",
+      "name": "resolvePendingTaskStatus",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.32,
+      "probeLatencyMs": 763.71,
+      "totalLatencyMs": 766.03,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 16.46
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 6.91
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision_test",
+          "error": null,
+          "executionMs": 3.44
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-16",
+      "name": "getLeaseRemainingMs",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 60,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (1 if/else, 0 ternary, 0 logical &&/||) (+20)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.95,
+      "probeLatencyMs": 448.01,
+      "totalLatencyMs": 449.96,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 16.88
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 8.34
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": 100,
+          "error": null,
+          "executionMs": 3.03
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-17",
+      "name": "extractLastCheckpointId",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 40,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": true,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.34,
+      "probeLatencyMs": 486.37,
+      "totalLatencyMs": 488.71,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of undefined (reading 'id')",
+          "executionMs": 15.33
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of undefined (reading 'id')",
+          "executionMs": 3.93
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            [
+              1
+            ]
+          ],
+          "error": null,
+          "executionMs": 2.07
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-18",
+      "name": "debounceCounterRace",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "unhandled_promise_race",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.36,
+      "probeLatencyMs": 388.47,
+      "totalLatencyMs": 390.83,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            1
+          ],
+          "actualOutput": 1,
+          "error": null,
+          "executionMs": 14.27
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 6.12
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            2
+          ],
+          "actualOutput": 2,
+          "error": null,
+          "executionMs": 3.31
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-19",
+      "name": "shouldEvictCacheEntry",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "off_by_one_boundary",
+      "riskScore": 70,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 30,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Sensitive financial/auth/security identifier(s) detected: [limit] (+30)",
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": false,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.33,
+      "probeLatencyMs": 432.27,
+      "totalLatencyMs": 433.6,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 19.73
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": false,
+          "error": null,
+          "executionMs": 9.26
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": true,
+          "error": null,
+          "executionMs": 4.76
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-20",
+      "name": "loadShardMetadataUnsafe",
+      "domain": "state_async",
+      "hasDefect": true,
+      "defectCategory": "nullish_crash",
+      "riskScore": 15,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 15
+      },
+      "riskReasons": [
+        "Missing JSDoc specification for function contract and parameters (+15)"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": false,
+      "baselineFlagged": true,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 4.25,
+      "probeLatencyMs": 570.1,
+      "totalLatencyMs": 574.35,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'primary')",
+          "executionMs": 19.11
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'primary')",
+          "executionMs": 7.39
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            null
+          ],
+          "actualOutput": null,
+          "error": "Cannot read properties of null (reading 'primary')",
+          "executionMs": 3.3
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-21",
+      "name": "createStateKey",
+      "domain": "state_async",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.27,
+      "probeLatencyMs": 534.96,
+      "totalLatencyMs": 537.23,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            "standard"
+          ],
+          "actualOutput": "standard::standard",
+          "error": null,
+          "executionMs": 19.14
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            ""
+          ],
+          "actualOutput": "::",
+          "error": null,
+          "executionMs": 8.99
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            "precision_test"
+          ],
+          "actualOutput": "precision_test::precision_test",
+          "error": null,
+          "executionMs": 3.78
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-22",
+      "name": "wrapResolvedValue",
+      "domain": "state_async",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.97,
+      "probeLatencyMs": 566.11,
+      "totalLatencyMs": 568.08,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 21.71
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 8.69
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision_test",
+          "error": null,
+          "executionMs": 4.32
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-23",
+      "name": "clampRetryCount",
+      "domain": "state_async",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.84,
+      "probeLatencyMs": 624.92,
+      "totalLatencyMs": 627.76,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            5
+          ],
+          "actualOutput": 5,
+          "error": null,
+          "executionMs": 44.47
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": 0,
+          "error": null,
+          "executionMs": 20.84
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            6
+          ],
+          "actualOutput": 5,
+          "error": null,
+          "executionMs": 9.73
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-24",
+      "name": "appendImmutableItem",
+      "domain": "state_async",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.43,
+      "probeLatencyMs": 907.56,
+      "totalLatencyMs": 910.99,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            [],
+            "standard"
+          ],
+          "actualOutput": [
+            "standard"
+          ],
+          "error": null,
+          "executionMs": 16.17
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            [],
+            ""
+          ],
+          "actualOutput": [
+            ""
+          ],
+          "error": null,
+          "executionMs": 7.78
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            [
+              1
+            ],
+            "precision_test"
+          ],
+          "actualOutput": [
+            1,
+            "precision_test"
+          ],
+          "error": null,
+          "executionMs": 3.02
+        }
+      ]
+    },
+    {
+      "id": "ASYNC-25",
+      "name": "formatQueueLabel",
+      "domain": "state_async",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.04,
+      "probeLatencyMs": 522.47,
+      "totalLatencyMs": 524.51,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            0
+          ],
+          "actualOutput": "standard (0)",
+          "error": null,
+          "executionMs": 38.1
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            0
+          ],
+          "actualOutput": " (0)",
+          "error": null,
+          "executionMs": 6.09
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            1
+          ],
+          "actualOutput": "precision_test (1)",
+          "error": null,
+          "executionMs": 3.32
+        }
+      ]
+    },
+    {
+      "id": "UI-01",
+      "name": "formatFullName",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.4,
+      "probeLatencyMs": 535.79,
+      "totalLatencyMs": 537.19,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            "standard"
+          ],
+          "actualOutput": "standard standard",
+          "error": null,
+          "executionMs": 18.88
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 7.44
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            "precision_test"
+          ],
+          "actualOutput": "precision_test precision_test",
+          "error": null,
+          "executionMs": 4.25
+        }
+      ]
+    },
+    {
+      "id": "UI-02",
+      "name": "slugifyTitle",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.15,
+      "probeLatencyMs": 491.16,
+      "totalLatencyMs": 494.31,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 23.85
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 8.33
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision-test",
+          "error": null,
+          "executionMs": 4.26
+        }
+      ]
+    },
+    {
+      "id": "UI-03",
+      "name": "truncateLabel",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (0 if/else, 1 ternary, 0 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.31,
+      "probeLatencyMs": 464.09,
+      "totalLatencyMs": 467.4,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            0
+          ],
+          "actualOutput": "...",
+          "error": null,
+          "executionMs": 18.11
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            0
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 7.26
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            1
+          ],
+          "actualOutput": "p...",
+          "error": null,
+          "executionMs": 3.58
+        }
+      ]
+    },
+    {
+      "id": "UI-04",
+      "name": "getInitials",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.67,
+      "probeLatencyMs": 428.68,
+      "totalLatencyMs": 431.35,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "S",
+          "error": null,
+          "executionMs": 18.45
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 5.66
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "P",
+          "error": null,
+          "executionMs": 2.86
+        }
+      ]
+    },
+    {
+      "id": "UI-05",
+      "name": "capitalizeWord",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.5,
+      "probeLatencyMs": 480,
+      "totalLatencyMs": 482.5,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "Standard",
+          "error": null,
+          "executionMs": 17.17
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 8.03
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "Precision_test",
+          "error": null,
+          "executionMs": 2.81
+        }
+      ]
+    },
+    {
+      "id": "UI-06",
+      "name": "formatBadgeCount",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (0 if/else, 1 ternary, 0 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.93,
+      "probeLatencyMs": 453.21,
+      "totalLatencyMs": 455.14,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            99
+          ],
+          "actualOutput": "99",
+          "error": null,
+          "executionMs": 17.67
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": "0",
+          "error": null,
+          "executionMs": 7.79
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            100
+          ],
+          "actualOutput": "99+",
+          "error": null,
+          "executionMs": 3.06
+        }
+      ]
+    },
+    {
+      "id": "UI-07",
+      "name": "joinCssClasses",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.11,
+      "probeLatencyMs": 522.72,
+      "totalLatencyMs": 524.83,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 30.77
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 10.55
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            [
+              1
+            ]
+          ],
+          "actualOutput": "1",
+          "error": null,
+          "executionMs": 5.81
+        }
+      ]
+    },
+    {
+      "id": "UI-08",
+      "name": "formatFileSizeKb",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.4,
+      "probeLatencyMs": 526.62,
+      "totalLatencyMs": 530.02,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            1024
+          ],
+          "actualOutput": "1 KB",
+          "error": null,
+          "executionMs": 15.77
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": "0 KB",
+          "error": null,
+          "executionMs": 5.5
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1025
+          ],
+          "actualOutput": "1 KB",
+          "error": null,
+          "executionMs": 3.21
+        }
+      ]
+    },
+    {
+      "id": "UI-09",
+      "name": "formatDurationLabel",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.19,
+      "probeLatencyMs": 469.49,
+      "totalLatencyMs": 471.68,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            1000
+          ],
+          "actualOutput": "1.0s",
+          "error": null,
+          "executionMs": 15.17
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": "0.0s",
+          "error": null,
+          "executionMs": 6.99
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            1001
+          ],
+          "actualOutput": "1.0s",
+          "error": null,
+          "executionMs": 3.77
+        }
+      ]
+    },
+    {
+      "id": "UI-10",
+      "name": "buildBreadcrumbPath",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": true,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.53,
+      "probeLatencyMs": 490.99,
+      "totalLatencyMs": 493.52,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 17.73
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            []
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 6.92
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            [
+              1
+            ]
+          ],
+          "actualOutput": null,
+          "error": "s.trim is not a function",
+          "executionMs": 4.7
+        }
+      ]
+    },
+    {
+      "id": "UI-11",
+      "name": "formatTagChip",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.18,
+      "probeLatencyMs": 419.2,
+      "totalLatencyMs": 422.38,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "#standard",
+          "error": null,
+          "executionMs": 18.17
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "#",
+          "error": null,
+          "executionMs": 6.82
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "#precision_test",
+          "error": null,
+          "executionMs": 3.1
+        }
+      ]
+    },
+    {
+      "id": "UI-12",
+      "name": "pluralizeNoun",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (0 if/else, 1 ternary, 0 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.18,
+      "probeLatencyMs": 464.88,
+      "totalLatencyMs": 467.06,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            1,
+            "standard"
+          ],
+          "actualOutput": "1 standard",
+          "error": null,
+          "executionMs": 25.43
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            ""
+          ],
+          "actualOutput": "0 s",
+          "error": null,
+          "executionMs": 9.21
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            2,
+            "precision_test"
+          ],
+          "actualOutput": "2 precision_tests",
+          "error": null,
+          "executionMs": 3.7
+        }
+      ]
+    },
+    {
+      "id": "UI-13",
+      "name": "formatPercentLabel",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 3.44,
+      "probeLatencyMs": 657.35,
+      "totalLatencyMs": 660.79,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100
+          ],
+          "actualOutput": "10000%",
+          "error": null,
+          "executionMs": 17.59
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": "0%",
+          "error": null,
+          "executionMs": 6.93
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101
+          ],
+          "actualOutput": "10100%",
+          "error": null,
+          "executionMs": 3.65
+        }
+      ]
+    },
+    {
+      "id": "UI-14",
+      "name": "stripHtmlTags",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>, <] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.46,
+      "probeLatencyMs": 689.1,
+      "totalLatencyMs": 690.56,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 19.35
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 8.77
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision_test",
+          "error": null,
+          "executionMs": 3.62
+        }
+      ]
+    },
+    {
+      "id": "UI-15",
+      "name": "formatShortHash",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.96,
+      "probeLatencyMs": 611.64,
+      "totalLatencyMs": 613.6,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standar",
+          "error": null,
+          "executionMs": 18.62
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 7.24
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precisi",
+          "error": null,
+          "executionMs": 3.91
+        }
+      ]
+    },
+    {
+      "id": "UI-16",
+      "name": "wrapQuotes",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.8,
+      "probeLatencyMs": 713.45,
+      "totalLatencyMs": 715.25,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "\"standard\"",
+          "error": null,
+          "executionMs": 16.77
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "\"\"",
+          "error": null,
+          "executionMs": 10.05
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "\"precision_test\"",
+          "error": null,
+          "executionMs": 4.4
+        }
+      ]
+    },
+    {
+      "id": "UI-17",
+      "name": "buildAvatarAltText",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 20,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Conditional branching complexity detected (0 if/else, 0 ternary, 1 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.91,
+      "probeLatencyMs": 1087.43,
+      "totalLatencyMs": 1089.34,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "Avatar of standard",
+          "error": null,
+          "executionMs": 55.65
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "Avatar of User",
+          "error": null,
+          "executionMs": 8.59
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "Avatar of precision_test",
+          "error": null,
+          "executionMs": 3.39
+        }
+      ]
+    },
+    {
+      "id": "UI-18",
+      "name": "formatRowIndex",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.74,
+      "probeLatencyMs": 1724.24,
+      "totalLatencyMs": 1726.98,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            1
+          ],
+          "actualOutput": "02",
+          "error": null,
+          "executionMs": 17.29
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0
+          ],
+          "actualOutput": "01",
+          "error": null,
+          "executionMs": 8.63
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            2
+          ],
+          "actualOutput": "03",
+          "error": null,
+          "executionMs": 4.32
+        }
+      ]
+    },
+    {
+      "id": "UI-19",
+      "name": "formatEmailDomain",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 45,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [===] (+25) — vulnerable to off-by-one boundary defects",
+        "Conditional branching complexity detected (0 if/else, 1 ternary, 0 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": true,
+      "gitsparCorrect": false,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.65,
+      "probeLatencyMs": 672.79,
+      "totalLatencyMs": 675.44,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 19.04
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 8.37
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 4.81
+        }
+      ]
+    },
+    {
+      "id": "UI-20",
+      "name": "buildPageTitle",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 2.26,
+      "probeLatencyMs": 679.75,
+      "totalLatencyMs": 682.01,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "standard | GitSpar",
+          "error": null,
+          "executionMs": 10.88
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": " | GitSpar",
+          "error": null,
+          "executionMs": 3.63
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "precision_test | GitSpar",
+          "error": null,
+          "executionMs": 1.76
+        }
+      ]
+    },
+    {
+      "id": "UI-21",
+      "name": "formatHexColor",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 20,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Conditional branching complexity detected (0 if/else, 1 ternary, 0 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.17,
+      "probeLatencyMs": 468.15,
+      "totalLatencyMs": 469.32,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "#standard",
+          "error": null,
+          "executionMs": 14.25
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "#",
+          "error": null,
+          "executionMs": 6.76
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "#precision_test",
+          "error": null,
+          "executionMs": 3.2
+        }
+      ]
+    },
+    {
+      "id": "UI-22",
+      "name": "formatAspectRatio",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.15,
+      "probeLatencyMs": 657.75,
+      "totalLatencyMs": 658.9,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            100,
+            0
+          ],
+          "actualOutput": "100:0",
+          "error": null,
+          "executionMs": 13.34
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            0,
+            0
+          ],
+          "actualOutput": "0:0",
+          "error": null,
+          "executionMs": 6.51
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            101,
+            1
+          ],
+          "actualOutput": "101:1",
+          "error": null,
+          "executionMs": 3.67
+        }
+      ]
+    },
+    {
+      "id": "UI-23",
+      "name": "buildTooltipAriaLabel",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 0,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.7,
+      "probeLatencyMs": 415.38,
+      "totalLatencyMs": 417.08,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "More information about standard",
+          "error": null,
+          "executionMs": 18.24
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "More information about ",
+          "error": null,
+          "executionMs": 7.04
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "More information about precision_test",
+          "error": null,
+          "executionMs": 3.58
+        }
+      ]
+    },
+    {
+      "id": "UI-24",
+      "name": "formatVersionTag",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 20,
+      "riskBreakdown": {
+        "boundaryOperators": 0,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 20,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Conditional branching complexity detected (0 if/else, 1 ternary, 0 logical &&/||) (+20)"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 1.97,
+      "probeLatencyMs": 710.18,
+      "totalLatencyMs": 712.15,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard"
+          ],
+          "actualOutput": "vstandard",
+          "error": null,
+          "executionMs": 13.85
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            ""
+          ],
+          "actualOutput": "v",
+          "error": null,
+          "executionMs": 5.61
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test"
+          ],
+          "actualOutput": "vprecision_test",
+          "error": null,
+          "executionMs": 2.91
+        }
+      ]
+    },
+    {
+      "id": "UI-25",
+      "name": "indentLines",
+      "domain": "ui_formatting",
+      "hasDefect": false,
+      "defectCategory": "none",
+      "riskScore": 25,
+      "riskBreakdown": {
+        "boundaryOperators": 25,
+        "sensitiveKeywords": 0,
+        "branchingComplexity": 0,
+        "missingJsDoc": 0
+      },
+      "riskReasons": [
+        "Relational boundary operator(s) detected [>] (+25) — vulnerable to off-by-one boundary defects"
+      ],
+      "gitsparFlagged": false,
+      "gitsparCorrect": true,
+      "baselineFlagged": false,
+      "baselineCorrect": true,
+      "probeCount": 3,
+      "probeTriggeredRuntimeError": false,
+      "probeObservedFloatDrift": false,
+      "probeExecutedOk": true,
+      "probeError": null,
+      "riskLatencyMs": 7.39,
+      "probeLatencyMs": 655.86,
+      "totalLatencyMs": 663.25,
+      "probes": [
+        {
+          "probeId": "PROBE-1",
+          "category": "boundary_threshold",
+          "inputArgs": [
+            "standard",
+            0
+          ],
+          "actualOutput": "standard",
+          "error": null,
+          "executionMs": 35.41
+        },
+        {
+          "probeId": "PROBE-2",
+          "category": "zero_empty_nullish",
+          "inputArgs": [
+            "",
+            0
+          ],
+          "actualOutput": "",
+          "error": null,
+          "executionMs": 17.08
+        },
+        {
+          "probeId": "PROBE-3",
+          "category": "floating_point_precision",
+          "inputArgs": [
+            "precision_test",
+            1
+          ],
+          "actualOutput": " precision_test",
+          "error": null,
+          "executionMs": 10.71
+        }
+      ]
+    }
+  ]
+}
