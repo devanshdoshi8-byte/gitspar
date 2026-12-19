@@ -2,7 +2,8 @@
 import * as readline from 'node:readline';
 import { stdin as input, stdout as output } from 'node:process';
 import { resolve, relative } from 'node:path';
-import { existsSync, rmSync, readFileSync } from 'node:fs';
+import { existsSync, rmSync, readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import {
   getRepoContext,
   resolveBaseRef,
@@ -853,9 +854,53 @@ export async function runCli(): Promise<void> {
   }
 }
 
-// Execute when invoked directly
-if (process.argv[1] && (process.argv[1].endsWith('cli.ts') || process.argv[1].endsWith('cli.js'))) {
-  const isCi = process.argv.includes('--ci') || process.argv.includes('--check');
+function printHelp() {
+  console.log(`GitSpar v0.3.0 - Verified Change Understanding CLI
+
+Usage:
+  gitspar [file] [options]
+  npx gitspar [file] [options]
+
+Options:
+  --ci, --check        Verify existing receipt matches current git diff (exit 0/1)
+  --contract           Run Executable Intent Contract mode (JiT-Oracle -> .spar.test.ts)
+  --mode <mode>        Select mode: drill or contract
+  --threshold <n>      Minimum AST risk score threshold to trigger verification
+  -v, --version        Print version number
+  -h, --help           Show this help message
+
+Examples:
+  npx gitspar
+  npx gitspar examples/checkoutDiscount.ts
+  npx gitspar --contract
+  npx gitspar --ci --threshold 40
+`);
+}
+
+function isDirectCliInvocation(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  if (entry.endsWith('cli.ts') || entry.endsWith('cli.js')) return true;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+// Execute when invoked directly or via npm/npx bin symlink
+if (isDirectCliInvocation()) {
+  const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    printHelp();
+    process.exit(0);
+  }
+  if (args.includes('--version') || args.includes('-v')) {
+    console.log('0.3.0');
+    process.exit(0);
+  }
+
+  const isCi = args.includes('--ci') || args.includes('--check');
   if (isCi) {
     runCiCheck()
       .then((code) => process.exit(code))
